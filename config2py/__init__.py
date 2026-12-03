@@ -17,6 +17,7 @@ _names_by_module = {
         "ConfigNotFound",
         "InsecureConfigFolderWarning",
         "MissingConfigFileWarning",
+        "SymlinkFollowedWarning",
     ),
     "tools": (
         "extract_exports",
@@ -81,6 +82,7 @@ if _TYPE_CHECKING:  # for IDEs and type checkers; at run time the names are lazy
         ConfigNotFound,
         InsecureConfigFolderWarning,
         MissingConfigFileWarning,
+        SymlinkFollowedWarning,
     )
     from config2py.tools import (
         extract_exports,

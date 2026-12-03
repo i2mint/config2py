@@ -22,6 +22,13 @@ class Config2PyWarning(UserWarning):
     """Warnings issued by config2py (e.g. permissions it could not tighten)."""
 
 
+class SymlinkFollowedWarning(Config2PyWarning, FutureWarning):
+    """A write went through a symlink because ``follow_symlinks`` was left at its
+    default. The default will change to refuse symlinks (``follow_symlinks=False``) in a
+    future minor release: pass ``follow_symlinks=True`` to keep following them
+    (see https://github.com/i2mint/config2py/issues/54)."""
+
+
 class MissingConfigFileWarning(Config2PyWarning):
     """A path given as a config source is not an existing, readable file (it is
     missing, a folder, or unreadable), so it was read as empty
