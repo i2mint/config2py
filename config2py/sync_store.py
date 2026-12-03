@@ -51,7 +51,38 @@ __all__ = [
 # TODO: Do we want to use more stuff from config2py, dol, etc.?
 
 
-def _secure_open(path, mode="w", *, follow_symlinks=True):
+_warned_followed_symlinks: set = set()  # each symlink is warned about once
+
+
+def _resolve_follow_symlinks(follow_symlinks, path, *, stacklevel=3) -> bool:
+    """``None`` (not chosen) means follow, but warn once per link if ``path`` is one.
+
+    Local copy of ``config2py.util.resolve_follow_symlinks`` (this module has no
+    intra-package imports); see i2mint/config2py#54.
+    """
+    if follow_symlinks is not None:
+        return bool(follow_symlinks)
+    if os.path.islink(path):
+        key = os.fspath(path)
+        if key not in _warned_followed_symlinks:
+            import warnings
+
+            try:
+                from config2py.errors import SymlinkFollowedWarning as category
+            except ImportError:  # used standalone
+                category = FutureWarning
+            warnings.warn(
+                f"{key!r} is a symlink and was followed. In a future minor release "
+                "config2py will refuse to write through symlinks by default; pass "
+                "follow_symlinks=True to keep following them (or False to refuse now).",
+                category,
+                stacklevel=stacklevel,
+            )
+            _warned_followed_symlinks.add(key)
+    return True
+
+
+def _secure_open(path, mode="w", *, follow_symlinks=None):
     """Open ``path`` for writing with owner-only (``0o600``) permissions.
 
     Local copy of ``config2py.util.secure_open`` -- this module deliberately has no
@@ -66,6 +97,7 @@ def _secure_open(path, mode="w", *, follow_symlinks=True):
     file with several hard links are refused (``OSError``), the file left untouched;
     see i2mint/config2py#45 and #51.
     """
+    follow_symlinks = _resolve_follow_symlinks(follow_symlinks, path, stacklevel=4)
     flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
     if not follow_symlinks:
         if hasattr(os, "O_NOFOLLOW"):
@@ -117,7 +149,10 @@ def _sweep_stale_tmp(
 
 
 def _atomic_write(
-    path: "str | os.PathLike", content: "str | bytes", *, follow_symlinks: bool = True
+    path: "str | os.PathLike",
+    content: "str | bytes",
+    *,
+    follow_symlinks: "bool | None" = None,
 ) -> None:
     """Replace ``path`` with ``content`` (``str`` or ``bytes``) atomically, ``0o600``.
 
@@ -130,6 +165,7 @@ def _atomic_write(
     """
     path = os.fspath(path)
     data = content.encode("utf-8") if isinstance(content, str) else content
+    follow_symlinks = _resolve_follow_symlinks(follow_symlinks, path, stacklevel=4)
     if follow_symlinks:
         path = os.path.realpath(path)
     else:
@@ -395,7 +431,9 @@ class FileStore(SyncStore):
             for missing key_path. If None, KeyError is raised for missing key paths.
         follow_symlinks: If False, writing refuses (``OSError``) to go through a symlink
             at ``filepath`` (or a file with several hard links), instead of writing
-            to its target (see i2mint/config2py#45). Default True, like ``open``.
+            to its target (see i2mint/config2py#45). Default ``None``: follows, like
+            ``open``, but warns when it does (``True`` follows silently); the default will
+            become False in a future minor release.
 
     Example:
 
@@ -438,7 +476,7 @@ class FileStore(SyncStore):
         dump_kwargs: Optional[dict] = None,
         create_file_content: Optional[Callable[[], dict]] = None,
         create_key_path_content: Optional[Callable[[], Any]] = None,
-        follow_symlinks: bool = True,
+        follow_symlinks: "bool | None" = None,
     ) -> None:
         """See the class docstring for each parameter."""
         self.filepath = Path(filepath).expanduser()
@@ -551,7 +589,7 @@ class JsonStore(FileStore):
         key_path: KeyPath = None,
         indent: int = 2,
         ensure_ascii: bool = False,
-        follow_symlinks: bool = True,
+        follow_symlinks: "bool | None" = None,
         **dump_kwargs,
     ) -> None:
         """See the class docstring for each parameter."""

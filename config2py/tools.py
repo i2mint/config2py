@@ -55,12 +55,12 @@ class SecureTextFiles(TextFiles):
     """
 
     encoding = "utf-8"  # what dol's TextFiles reads with
-    _follow_symlinks = True  # per-instance via ``__init__``; see ``__getstate__``
+    _follow_symlinks = None  # per-instance via ``__init__``; see ``__getstate__``
 
     def __init__(
         self,
         *args,
-        follow_symlinks: bool = True,
+        follow_symlinks: "bool | None" = None,
         on_unsafe_folder: str = "warn",
         **kwargs,
     ) -> None:
@@ -68,7 +68,9 @@ class SecureTextFiles(TextFiles):
         :param follow_symlinks: ``False`` refuses (``KeyError``) to write through a
             symlink at a value file's path, or at any sub-folder of a key such as
             ``sub/KEY`` (the root folder itself may be one: it is your choice).
-            ``True`` (the default) keeps ``open``'s behavior.
+            ``True`` follows it silently, like ``open``. The default (``None``) follows it
+            too but warns (``SymlinkFollowedWarning``) when a symlink is actually
+            followed: the default will become ``False`` in a future minor release.
         :param on_unsafe_folder: What to do if the root folder is owned by another
             user or writable by its group or by others (as ssh's ``StrictModes``
             checks, folders above it included): ``"warn"`` (the default, once per
@@ -89,7 +91,7 @@ class SecureTextFiles(TextFiles):
     def __setstate__(self, state: dict) -> None:
         """Restore the state, including the symlink policy."""
         state = dict(state)
-        self._follow_symlinks = state.pop("_follow_symlinks", True)
+        self._follow_symlinks = state.pop("_follow_symlinks", None)
         super().__setstate__(state)
 
     def __setitem__(self, k, v) -> None:
@@ -136,7 +138,7 @@ def get_configs_local_store(
     config_src=_DFLT_CONFIGS_FOLDER_PATH,
     *,
     configs_name=DFLT_CONFIGS_NAME,
-    follow_symlinks: bool = True,
+    follow_symlinks: "bool | None" = None,
     on_unsafe_folder: str = "warn",
     kind: str = "auto",
 ):
@@ -148,7 +150,9 @@ def get_configs_local_store(
         If it's a string, it's assumed to be an app name, from which to create a folder
         (a ``pathlib.Path`` is always a path).
     :param follow_symlinks: Whether the store may write through a symlink at a value
-        (or ini) file's path. ``False`` refuses to
+        (or ini) file's path. ``False`` refuses to; ``True`` follows silently; the default
+        (``None``) follows but warns when one is, and will become ``False`` in a future
+        minor release
         (see https://github.com/i2mint/config2py/issues/45).
     :param on_unsafe_folder: ``"warn"`` (default), ``"raise"`` or ``"ignore"`` when
         a folder store's root (or, for an ini file, its folder; a sticky one like

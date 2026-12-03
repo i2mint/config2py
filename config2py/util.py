@@ -62,7 +62,43 @@ not_found = mk_sentinel("not_found")
 no_default = mk_sentinel("no_default")
 
 
-def owner_only_opener(path, flags, *, follow_symlinks=True, dir_fd=None):
+_warned_followed_symlinks: Set[str] = set()  # each symlink is warned about once
+
+
+def resolve_follow_symlinks(
+    follow_symlinks: "bool | None", path: "str | os.PathLike", *, stacklevel: int = 3
+) -> bool:
+    """The boolean to act on for a ``follow_symlinks`` argument that defaults to ``None``.
+
+    ``True`` and ``False`` are returned as they are. ``None`` (the default, i.e. "not
+    chosen") means *follow*, as always, but warns with ``SymlinkFollowedWarning`` (once
+    per link) when ``path`` actually is a symlink: the default will change to refuse
+    symlinks in a future minor release, and passing ``follow_symlinks=True`` keeps the
+    current behavior silently (see https://github.com/i2mint/config2py/issues/54).
+    """
+    if follow_symlinks is not None:
+        return bool(follow_symlinks)
+    if os.path.islink(path):
+        key = os.fspath(path)
+        if key not in _warned_followed_symlinks:
+            import warnings
+
+            from config2py.errors import SymlinkFollowedWarning
+
+            warnings.warn(
+                f"{key!r} is a symlink and was followed. In a future minor release "
+                "config2py will refuse to write through symlinks by default; pass "
+                "follow_symlinks=True to keep following them (or False to refuse now).",
+                SymlinkFollowedWarning,
+                stacklevel=stacklevel,
+            )
+            _warned_followed_symlinks.add(
+                key
+            )  # after the warn: under -W error it can repeat
+    return True
+
+
+def owner_only_opener(path, flags, *, follow_symlinks=None, dir_fd=None):
     """An ``opener`` for ``open`` that creates (or re-tightens) ``path`` as ``0o600``.
 
     With ``follow_symlinks=False`` a symlink at ``path`` is refused (``OSError``,
@@ -82,6 +118,7 @@ def owner_only_opener(path, flags, *, follow_symlinks=True, dir_fd=None):
       created), so an explicit ``os.fchmod`` re-tightens it -- on the open file
       descriptor, not the path, so it's not subject to a TOCTOU swap either.
     """
+    follow_symlinks = resolve_follow_symlinks(follow_symlinks, path, stacklevel=4)
     truncate = False
     if not follow_symlinks:
         if hasattr(os, "O_NOFOLLOW"):
@@ -117,7 +154,7 @@ def secure_open(
     path: "str | os.PathLike",
     mode: str = "w",
     *,
-    follow_symlinks: bool = True,
+    follow_symlinks: "bool | None" = None,
     beneath: "str | os.PathLike | None" = None,
     **open_kwargs,
 ):
@@ -151,10 +188,9 @@ def secure_open(
     '0o600'
     >>> os.remove(path)
     """
+    follow_symlinks = resolve_follow_symlinks(follow_symlinks, path)
     if follow_symlinks or beneath is None:
-        opener = owner_only_opener
-        if not follow_symlinks:
-            opener = partial(owner_only_opener, follow_symlinks=False)
+        opener = partial(owner_only_opener, follow_symlinks=follow_symlinks)
         return open(path, mode, opener=opener, **open_kwargs)
     return _open_beneath(path, mode, beneath, open_kwargs)
 
@@ -241,7 +277,7 @@ def atomic_write_bytes(
     path: "str | os.PathLike",
     data: bytes,
     *,
-    follow_symlinks: bool = True,
+    follow_symlinks: "bool | None" = None,
     beneath: "str | os.PathLike | None" = None,
 ) -> None:
     """Write ``data`` to ``path`` (``0o600``) so a crash never leaves it empty or partial.
@@ -269,6 +305,7 @@ def atomic_write_bytes(
     ['secret']
     """
     path = os.fspath(path)
+    follow_symlinks = resolve_follow_symlinks(follow_symlinks, path)
     if follow_symlinks:
         path = os.path.realpath(path)
     else:

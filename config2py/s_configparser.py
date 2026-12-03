@@ -271,7 +271,7 @@ class ConfigStore(ConfigParserStore):
         dict_type=dict,
         allow_no_value=False,
         target_kind=None,
-        follow_symlinks: bool = True,
+        follow_symlinks: "bool | None" = None,
         **more_config_parser_kwargs,
     ) -> None:
         """See the class docstring: ``source`` may be a filepath, a config string,
