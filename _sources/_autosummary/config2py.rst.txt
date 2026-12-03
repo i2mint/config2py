@@ -49,6 +49,7 @@
       ConfigNotFound
       InsecureConfigFolderWarning
       MissingConfigFileWarning
+      SymlinkFollowedWarning
    
 .. rubric:: Modules
 

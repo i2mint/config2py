@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-11-26T14:17:30Z",
+  "built_at": "2026-12-03T11:14:06Z",
   "package": {
     "name": "config2py",
-    "version": "0.1.83",
+    "version": "0.1.84",
     "display_name": "config2py",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "07985af99e240a39f2629b63832b2b1661b6ffc1",
-    "short_commit": "07985af",
+    "commit": "2745345612076a9315961549f8ac176cda97a1a9",
+    "short_commit": "2745345",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/config2py",
-    "commit_url": "https://github.com/i2mint/config2py/commit/07985af99e240a39f2629b63832b2b1661b6ffc1",
+    "commit_url": "https://github.com/i2mint/config2py/commit/2745345612076a9315961549f8ac176cda97a1a9",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/config2py",
-    "sha": "07985af99e240a39f2629b63832b2b1661b6ffc1",
+    "sha": "2745345612076a9315961549f8ac176cda97a1a9",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "45837258776",
-    "run_url": "https://github.com/i2mint/config2py/actions/runs/45837258776",
+    "run_id": "47093665220",
+    "run_url": "https://github.com/i2mint/config2py/actions/runs/47093665220",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -56,20 +56,18 @@
   },
   "site": {
     "modules_documented": 9,
-    "objects_documented": 151
+    "objects_documented": 154
   },
   "pypi": {
     "checked": true,
     "latest": "0.1.84",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/config2py && cd config2py\ngit checkout 07985af99e240a39f2629b63832b2b1661b6ffc1\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/config2py && cd config2py\ngit checkout 2745345612076a9315961549f8ac176cda97a1a9\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.1.83) is behind the latest release on PyPI (0.1.84): `pip install config2py` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

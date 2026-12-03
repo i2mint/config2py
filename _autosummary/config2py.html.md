@@ -44,6 +44,7 @@ Tools to read and write configurations from various sources and formats
 | [`ConfigNotFound`](#config2py.ConfigNotFound)              | Raised when a config file is not found.                                                                                                                                                                                                                                                    |
 | [`InsecureConfigFolderWarning`](#config2py.InsecureConfigFolderWarning) | A folder used to store config values (which may be secrets) is owned by another user or writable by others, who could plant a symlink or file there to redirect or read those values (see [https://github.com/i2mint/config2py/issues/45](https://github.com/i2mint/config2py/issues/45)). |
 | [`MissingConfigFileWarning`](#config2py.MissingConfigFileWarning)    | A path given as a config source is not an existing, readable file (it is missing, a folder, or unreadable), so it was read as empty (see [https://github.com/i2mint/config2py/issues/27](https://github.com/i2mint/config2py/issues/27) and /43).                                          |
+| [`SymlinkFollowedWarning`](#config2py.SymlinkFollowedWarning)      | A write went through a symlink because `follow_symlinks` was left at its default.                                                                                                                                                                                                          |
 
 ### *class* config2py.AppData(app_name, , package_name=None, seed_data_dir='_seed_data')
 
@@ -391,7 +392,7 @@ Return the whole config as a `{section: {key: value}}` dict.
 
 alias of [`SecureTextFiles`](config2py.tools.html.md#config2py.tools.SecureTextFiles)
 
-### *class* config2py.FileStore(filepath, , key_path=None, loader=None, dumper=None, mode='r', dump_kwargs=None, create_file_content=None, create_key_path_content=None, follow_symlinks=True)
+### *class* config2py.FileStore(filepath, , key_path=None, loader=None, dumper=None, mode='r', dump_kwargs=None, create_file_content=None, create_key_path_content=None, follow_symlinks=None)
 
 Bases: [`SyncStore`](config2py.sync_store.html.md#config2py.sync_store.SyncStore)
 
@@ -410,9 +411,11 @@ Supports nested key paths for working with specific sections.
     for missing files. If None, FileNotFoundError is raised for missing files.
   * **create_key_path_content** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[], [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]) – Optional factory callable that returns initial content
     for missing key_path. If None, KeyError is raised for missing key paths.
-  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If False, writing refuses (`OSError`) to go through a symlink
+  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – If False, writing refuses (`OSError`) to go through a symlink
     at `filepath` (or a file with several hard links), instead of writing
-    to its target (see i2mint/config2py#45). Default True, like `open`.
+    to its target (see i2mint/config2py#45). Default `None`: follows, like
+    `open`, but warns when it does (`True` follows silently); the default will
+    become False in a future minor release.
 
 ### Example
 
@@ -453,7 +456,7 @@ A folder used to store config values (which may be secrets) is owned by another
 user or writable by others, who could plant a symlink or file there to redirect or
 read those values (see [https://github.com/i2mint/config2py/issues/45](https://github.com/i2mint/config2py/issues/45)).
 
-### *class* config2py.JsonStore(filepath, , key_path=None, indent=2, ensure_ascii=False, follow_symlinks=True, \*\*dump_kwargs)
+### *class* config2py.JsonStore(filepath, , key_path=None, indent=2, ensure_ascii=False, follow_symlinks=None, \*\*dump_kwargs)
 
 Bases: [`FileStore`](config2py.sync_store.html.md#config2py.sync_store.FileStore)
 
@@ -465,7 +468,7 @@ Pre-configured with json.loads/dumps and sensible defaults.
   * **filepath** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]) – Path to JSON file
   * **key_path** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Tuple`](https://docs.python.org/3/library/typing.html#typing.Tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – Optional nested path to operate on
   * **indent** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – JSON indentation (default: 2)
-  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – See `FileStore`.
+  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – See `FileStore`.
   * **ensure_ascii** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Whether to escape non-ASCII (default: False)
   * **follow_symlinks** – See `FileStore`.
   * **\*\*dump_kwargs** – Additional kwargs for json.dumps
@@ -505,6 +508,15 @@ Whether the rule matches `text`.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### *exception* config2py.SymlinkFollowedWarning
+
+Bases: [`Config2PyWarning`](config2py.errors.html.md#config2py.errors.Config2PyWarning), [`FutureWarning`](https://docs.python.org/3/builtins/exceptions.html#FutureWarning)
+
+A write went through a symlink because `follow_symlinks` was left at its
+default. The default will change to refuse symlinks (`follow_symlinks=False`) in a
+future minor release: pass `follow_symlinks=True` to keep following them
+(see [https://github.com/i2mint/config2py/issues/54](https://github.com/i2mint/config2py/issues/54)).
 
 ### *class* config2py.SyncStore(loader, dumper)
 
@@ -1014,7 +1026,7 @@ Retrieve or create the configs directory specific to the given app name.
   * **ensure_exists** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Whether to create (and set up) the directory. With
     `False`, only the path is computed: nothing is created or chmod-ed.
 
-### config2py.get_configs_local_store(config_src='/home/runner/.config/config2py/configs', , configs_name='configs', follow_symlinks=True, on_unsafe_folder='warn', kind='auto')
+### config2py.get_configs_local_store(config_src='/home/runner/.config/config2py/configs', , configs_name='configs', follow_symlinks=None, on_unsafe_folder='warn', kind='auto')
 
 Get the local store of configs.
 
@@ -1024,8 +1036,10 @@ Get the local store of configs.
     If it’s a file, it’s assumed to be an ini or cfg file.
     If it’s a string, it’s assumed to be an app name, from which to create a folder
     (a `pathlib.Path` is always a path).
-  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Whether the store may write through a symlink at a value
-    (or ini) file’s path. `False` refuses to
+  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Whether the store may write through a symlink at a value
+    (or ini) file’s path. `False` refuses to; `True` follows silently; the default
+    (`None`) follows but warns when one is, and will become `False` in a future
+    minor release
     (see [https://github.com/i2mint/config2py/issues/45](https://github.com/i2mint/config2py/issues/45)).
   * **on_unsafe_folder** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `"warn"` (default), `"raise"` or `"ignore"` when
     a folder store’s root (or, for an ini file, its folder; a sticky one like

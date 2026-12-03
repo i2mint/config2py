@@ -1,4 +1,4 @@
-> built 2026-11-26 14:17 UTC from 07985af (master) · config2py 0.1.83. Details: build_info.json
+> built 2026-12-03 11:14 UTC from 2745345 (master) · config2py 0.1.84. Details: build_info.json
 
 # index.html.md
 
@@ -349,6 +349,13 @@ assert database == {"key": "value"}
 * `get_app_data_folder`: Specialized version of `get_app_folder` for application data.
 * `get_configs_local_store`: Get a local store (mapping interface of local files) of configs for a given app or package name
 * `configs`: A default store instance for configs, defaulting to a local store under a default configuration local directory.
+
+## Hardening defaults are changing
+
+Stores that write files (`get_configs_local_store`, `ConfigStore`, `SecureTextFiles`, `secure_open`, `atomic_write_bytes`) follow a symlink at a value file’s path by default. That is changing in a future minor release, in two steps:
+
+* **Now:** following a symlink under the default (`follow_symlinks=None`) still works but issues a `SymlinkFollowedWarning` (once per link). Pass `follow_symlinks=True` to keep following silently, or `False` to refuse today.
+* **Next minor release:** the default becomes `follow_symlinks=False`, and `on_unsafe_folder` (which already warns for a folder owned by another user or writable by its group) becomes `"raise"`. Pass `follow_symlinks=True` / `on_unsafe_folder="warn"` to keep today’s behavior.
 
 ## get_config
 
@@ -1236,6 +1243,7 @@ Error classes for config2py.
 | [`ConfigNotFound`](_autosummary/config2py.errors.html.md#config2py.errors.ConfigNotFound)              | Raised when a config file is not found.                                                                                                                                                                                                                                                    |
 | [`InsecureConfigFolderWarning`](_autosummary/config2py.errors.html.md#config2py.errors.InsecureConfigFolderWarning) | A folder used to store config values (which may be secrets) is owned by another user or writable by others, who could plant a symlink or file there to redirect or read those values (see [https://github.com/i2mint/config2py/issues/45](https://github.com/i2mint/config2py/issues/45)). |
 | [`MissingConfigFileWarning`](_autosummary/config2py.errors.html.md#config2py.errors.MissingConfigFileWarning)    | A path given as a config source is not an existing, readable file (it is missing, a folder, or unreadable), so it was read as empty (see [https://github.com/i2mint/config2py/issues/27](https://github.com/i2mint/config2py/issues/27) and /43).                                          |
+| [`SymlinkFollowedWarning`](_autosummary/config2py.errors.html.md#config2py.errors.SymlinkFollowedWarning)      | A write went through a symlink because `follow_symlinks` was left at its default.                                                                                                                                                                                                          |
 | [`UserInputUnavailable`](_autosummary/config2py.errors.html.md#config2py.errors.UserInputUnavailable)        | Raised when a value would be asked of the user but nobody can answer: stdin is closed, at end of file, or unreadable (cron, CI, a subprocess, pytest's output capture).                                                                                                                    |
 
 ### *exception* config2py.errors.Config2PyError
@@ -1271,6 +1279,15 @@ Bases: [`Config2PyWarning`](_autosummary/config2py.errors.html.md#config2py.erro
 A path given as a config source is not an existing, readable file (it is
 missing, a folder, or unreadable), so it was read as empty
 (see [https://github.com/i2mint/config2py/issues/27](https://github.com/i2mint/config2py/issues/27) and /43).
+
+### *exception* config2py.errors.SymlinkFollowedWarning
+
+Bases: [`Config2PyWarning`](_autosummary/config2py.errors.html.md#config2py.errors.Config2PyWarning), [`FutureWarning`](https://docs.python.org/3/builtins/exceptions.html#FutureWarning)
+
+A write went through a symlink because `follow_symlinks` was left at its
+default. The default will change to refuse symlinks (`follow_symlinks=False`) in a
+future minor release: pass `follow_symlinks=True` to keep following them
+(see [https://github.com/i2mint/config2py/issues/54](https://github.com/i2mint/config2py/issues/54)).
 
 ### *exception* config2py.errors.UserInputUnavailable
 
@@ -1367,6 +1384,7 @@ Tools to read and write configurations from various sources and formats
 | [`ConfigNotFound`](_autosummary/config2py.html.md#config2py.ConfigNotFound)              | Raised when a config file is not found.                                                                                                                                                                                                                                                    |
 | [`InsecureConfigFolderWarning`](_autosummary/config2py.html.md#config2py.InsecureConfigFolderWarning) | A folder used to store config values (which may be secrets) is owned by another user or writable by others, who could plant a symlink or file there to redirect or read those values (see [https://github.com/i2mint/config2py/issues/45](https://github.com/i2mint/config2py/issues/45)). |
 | [`MissingConfigFileWarning`](_autosummary/config2py.html.md#config2py.MissingConfigFileWarning)    | A path given as a config source is not an existing, readable file (it is missing, a folder, or unreadable), so it was read as empty (see [https://github.com/i2mint/config2py/issues/27](https://github.com/i2mint/config2py/issues/27) and /43).                                          |
+| [`SymlinkFollowedWarning`](_autosummary/config2py.html.md#config2py.SymlinkFollowedWarning)      | A write went through a symlink because `follow_symlinks` was left at its default.                                                                                                                                                                                                          |
 
 ### *class* config2py.AppData(app_name, , package_name=None, seed_data_dir='_seed_data')
 
@@ -1714,7 +1732,7 @@ Return the whole config as a `{section: {key: value}}` dict.
 
 alias of [`SecureTextFiles`](_autosummary/config2py.tools.html.md#config2py.tools.SecureTextFiles)
 
-### *class* config2py.FileStore(filepath, , key_path=None, loader=None, dumper=None, mode='r', dump_kwargs=None, create_file_content=None, create_key_path_content=None, follow_symlinks=True)
+### *class* config2py.FileStore(filepath, , key_path=None, loader=None, dumper=None, mode='r', dump_kwargs=None, create_file_content=None, create_key_path_content=None, follow_symlinks=None)
 
 Bases: [`SyncStore`](_autosummary/config2py.sync_store.html.md#config2py.sync_store.SyncStore)
 
@@ -1733,9 +1751,11 @@ Supports nested key paths for working with specific sections.
     for missing files. If None, FileNotFoundError is raised for missing files.
   * **create_key_path_content** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[], [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]) – Optional factory callable that returns initial content
     for missing key_path. If None, KeyError is raised for missing key paths.
-  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If False, writing refuses (`OSError`) to go through a symlink
+  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – If False, writing refuses (`OSError`) to go through a symlink
     at `filepath` (or a file with several hard links), instead of writing
-    to its target (see i2mint/config2py#45). Default True, like `open`.
+    to its target (see i2mint/config2py#45). Default `None`: follows, like
+    `open`, but warns when it does (`True` follows silently); the default will
+    become False in a future minor release.
 
 ### Example
 
@@ -1776,7 +1796,7 @@ A folder used to store config values (which may be secrets) is owned by another
 user or writable by others, who could plant a symlink or file there to redirect or
 read those values (see [https://github.com/i2mint/config2py/issues/45](https://github.com/i2mint/config2py/issues/45)).
 
-### *class* config2py.JsonStore(filepath, , key_path=None, indent=2, ensure_ascii=False, follow_symlinks=True, \*\*dump_kwargs)
+### *class* config2py.JsonStore(filepath, , key_path=None, indent=2, ensure_ascii=False, follow_symlinks=None, \*\*dump_kwargs)
 
 Bases: [`FileStore`](_autosummary/config2py.sync_store.html.md#config2py.sync_store.FileStore)
 
@@ -1788,7 +1808,7 @@ Pre-configured with json.loads/dumps and sensible defaults.
   * **filepath** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]) – Path to JSON file
   * **key_path** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Tuple`](https://docs.python.org/3/library/typing.html#typing.Tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – Optional nested path to operate on
   * **indent** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – JSON indentation (default: 2)
-  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – See `FileStore`.
+  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – See `FileStore`.
   * **ensure_ascii** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Whether to escape non-ASCII (default: False)
   * **follow_symlinks** – See `FileStore`.
   * **\*\*dump_kwargs** – Additional kwargs for json.dumps
@@ -1828,6 +1848,15 @@ Whether the rule matches `text`.
 
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
+### *exception* config2py.SymlinkFollowedWarning
+
+Bases: [`Config2PyWarning`](_autosummary/config2py.errors.html.md#config2py.errors.Config2PyWarning), [`FutureWarning`](https://docs.python.org/3/builtins/exceptions.html#FutureWarning)
+
+A write went through a symlink because `follow_symlinks` was left at its
+default. The default will change to refuse symlinks (`follow_symlinks=False`) in a
+future minor release: pass `follow_symlinks=True` to keep following them
+(see [https://github.com/i2mint/config2py/issues/54](https://github.com/i2mint/config2py/issues/54)).
 
 ### *class* config2py.SyncStore(loader, dumper)
 
@@ -2337,7 +2366,7 @@ Retrieve or create the configs directory specific to the given app name.
   * **ensure_exists** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Whether to create (and set up) the directory. With
     `False`, only the path is computed: nothing is created or chmod-ed.
 
-### config2py.get_configs_local_store(config_src='/home/runner/.config/config2py/configs', , configs_name='configs', follow_symlinks=True, on_unsafe_folder='warn', kind='auto')
+### config2py.get_configs_local_store(config_src='/home/runner/.config/config2py/configs', , configs_name='configs', follow_symlinks=None, on_unsafe_folder='warn', kind='auto')
 
 Get the local store of configs.
 
@@ -2347,8 +2376,10 @@ Get the local store of configs.
     If it’s a file, it’s assumed to be an ini or cfg file.
     If it’s a string, it’s assumed to be an app name, from which to create a folder
     (a `pathlib.Path` is always a path).
-  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Whether the store may write through a symlink at a value
-    (or ini) file’s path. `False` refuses to
+  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Whether the store may write through a symlink at a value
+    (or ini) file’s path. `False` refuses to; `True` follows silently; the default
+    (`None`) follows but warns when one is, and will become `False` in a future
+    minor release
     (see [https://github.com/i2mint/config2py/issues/45](https://github.com/i2mint/config2py/issues/45)).
   * **on_unsafe_folder** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `"warn"` (default), `"raise"` or `"ignore"` when
     a folder store’s root (or, for an ini file, its folder; a sticky one like
@@ -3093,7 +3124,7 @@ storage. Supports deferred sync via context manager for batch operations.
 | [`FileStore`](_autosummary/config2py.sync_store.html.md#config2py.sync_store.FileStore)(filepath, \*[, key_path, loader, ...]) | A SyncStore backed by a file with automatic format detection.           |
 | [`JsonStore`](_autosummary/config2py.sync_store.html.md#config2py.sync_store.JsonStore)(filepath, \*[, key_path, indent, ...]) | A FileStore specialized for JSON files.                                 |
 
-### *class* config2py.sync_store.FileStore(filepath, , key_path=None, loader=None, dumper=None, mode='r', dump_kwargs=None, create_file_content=None, create_key_path_content=None, follow_symlinks=True)
+### *class* config2py.sync_store.FileStore(filepath, , key_path=None, loader=None, dumper=None, mode='r', dump_kwargs=None, create_file_content=None, create_key_path_content=None, follow_symlinks=None)
 
 Bases: [`SyncStore`](_autosummary/config2py.sync_store.html.md#config2py.sync_store.SyncStore)
 
@@ -3112,9 +3143,11 @@ Supports nested key paths for working with specific sections.
     for missing files. If None, FileNotFoundError is raised for missing files.
   * **create_key_path_content** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`Callable`](https://docs.python.org/3/library/typing.html#typing.Callable)[[], [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)]]) – Optional factory callable that returns initial content
     for missing key_path. If None, KeyError is raised for missing key paths.
-  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – If False, writing refuses (`OSError`) to go through a symlink
+  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – If False, writing refuses (`OSError`) to go through a symlink
     at `filepath` (or a file with several hard links), instead of writing
-    to its target (see i2mint/config2py#45). Default True, like `open`.
+    to its target (see i2mint/config2py#45). Default `None`: follows, like
+    `open`, but warns when it does (`True` follows silently); the default will
+    become False in a future minor release.
 
 ### Example
 
@@ -3147,7 +3180,7 @@ Supports nested key paths for working with specific sections.
 True
 ```
 
-### *class* config2py.sync_store.JsonStore(filepath, , key_path=None, indent=2, ensure_ascii=False, follow_symlinks=True, \*\*dump_kwargs)
+### *class* config2py.sync_store.JsonStore(filepath, , key_path=None, indent=2, ensure_ascii=False, follow_symlinks=None, \*\*dump_kwargs)
 
 Bases: [`FileStore`](_autosummary/config2py.sync_store.html.md#config2py.sync_store.FileStore)
 
@@ -3159,7 +3192,7 @@ Pre-configured with json.loads/dumps and sensible defaults.
   * **filepath** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]) – Path to JSON file
   * **key_path** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Tuple`](https://docs.python.org/3/library/typing.html#typing.Tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – Optional nested path to operate on
   * **indent** ([`int`](https://docs.python.org/3/builtins/functions.html#int)) – JSON indentation (default: 2)
-  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – See `FileStore`.
+  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – See `FileStore`.
   * **ensure_ascii** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Whether to escape non-ASCII (default: False)
   * **follow_symlinks** – See `FileStore`.
   * **\*\*dump_kwargs** – Additional kwargs for json.dumps
@@ -3247,7 +3280,7 @@ Various tools
 
 alias of [`SecureTextFiles`](_autosummary/config2py.tools.html.md#config2py.tools.SecureTextFiles)
 
-### *class* config2py.tools.SecureTextFiles(\*args, follow_symlinks=True, on_unsafe_folder='warn', \*\*kwargs)
+### *class* config2py.tools.SecureTextFiles(\*args, follow_symlinks=None, on_unsafe_folder='warn', \*\*kwargs)
 
 Bases: `TextFiles`
 
@@ -3317,7 +3350,7 @@ if you want to extract exports from only a specific file (env vars are often
 placed in different linked files), or the exports are defined in a string you hold,
 then this simple parser can be useful.
 
-### config2py.tools.get_configs_local_store(config_src='/home/runner/.config/config2py/configs', , configs_name='configs', follow_symlinks=True, on_unsafe_folder='warn', kind='auto')
+### config2py.tools.get_configs_local_store(config_src='/home/runner/.config/config2py/configs', , configs_name='configs', follow_symlinks=None, on_unsafe_folder='warn', kind='auto')
 
 Get the local store of configs.
 
@@ -3327,8 +3360,10 @@ Get the local store of configs.
     If it’s a file, it’s assumed to be an ini or cfg file.
     If it’s a string, it’s assumed to be an app name, from which to create a folder
     (a `pathlib.Path` is always a path).
-  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Whether the store may write through a symlink at a value
-    (or ini) file’s path. `False` refuses to
+  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Whether the store may write through a symlink at a value
+    (or ini) file’s path. `False` refuses to; `True` follows silently; the default
+    (`None`) follows but warns when one is, and will become `False` in a future
+    minor release
     (see [https://github.com/i2mint/config2py/issues/45](https://github.com/i2mint/config2py/issues/45)).
   * **on_unsafe_folder** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `"warn"` (default), `"raise"` or `"ignore"` when
     a folder store’s root (or, for an ini file, its folder; a sticky one like
@@ -3434,35 +3469,36 @@ Utility functions for config2py.
 
 ### Functions
 
-| [`DFLT_MASKING_INPUT`](_autosummary/config2py.util.html.md#config2py.util.DFLT_MASKING_INPUT)(text)                          | True if `text` (typically a prompt naming a config key) looks secret.                                                                                                                   |
-|----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`always_true`](_autosummary/config2py.util.html.md#config2py.util.always_true)(x)                                    | Function that just returns True.                                                                                                                                                        |
-| [`app_folder_standards`](_autosummary/config2py.util.html.md#config2py.util.app_folder_standards)([os_name])                   | Return the `{folder_kind: FolderSpec}` table for the given `os.name`.                                                                                                                   |
-| [`ask_user_for_input`](_autosummary/config2py.util.html.md#config2py.util.ask_user_for_input)(prompt[, default, ...])        | Ask the user for input, optionally masking, validating and transforming the input.                                                                                                      |
-| [`atomic_write_bytes`](_autosummary/config2py.util.html.md#config2py.util.atomic_write_bytes)(path, data, \*[, ...])         | Write `data` to `path` (`0o600`) so a crash never leaves it empty or partial.                                                                                                           |
-| [`check_folder_is_private`](_autosummary/config2py.util.html.md#config2py.util.check_folder_is_private)(dirpath, \*[, ...])       | Check `dirpath` with `unsafe_folder_reason`, and act on a problem.                                                                                                                      |
-| [`create_directories`](_autosummary/config2py.util.html.md#config2py.util.create_directories)(dirpath[, max_dirs_to_make])   | Create directories up to a specified limit.                                                                                                                                             |
-| [`ensure_default_configs_folder`](_autosummary/config2py.util.html.md#config2py.util.ensure_default_configs_folder)()                   | Create config2py's own configs folder if needed, and return its path.                                                                                                                   |
-| [`ensure_seeded`](_autosummary/config2py.util.html.md#config2py.util.ensure_seeded)(target, package_name, ...[, ...])   | Copy a bundled seed file to *target* if it does not already exist.                                                                                                                      |
-| [`extract_variable_declarations`](_autosummary/config2py.util.html.md#config2py.util.extract_variable_declarations)(string[, expand])   | Reads the contents of a config file, extracting Unix-style environment variable declarations of the form `export {NAME}={value}`, returning a dictionary of `{NAME: value, ...}` pairs. |
-| [`get_app_folder`](_autosummary/config2py.util.html.md#config2py.util.get_app_folder)([app_name, setup_callback, ...])   | Retrieve or create the app directory specific to the given app name and folder kind.                                                                                                    |
-| [`get_app_rootdir`](_autosummary/config2py.util.html.md#config2py.util.get_app_rootdir)([folder_kind, ensure_exists])     | Returns the root directory for a specific folder kind.                                                                                                                                  |
-| [`get_configs_directory_for_app`](_autosummary/config2py.util.html.md#config2py.util.get_configs_directory_for_app)([app_name, ...])    | Retrieve or create the configs directory specific to the given app name.                                                                                                                |
-| [`get_configs_folder_for_app`](_autosummary/config2py.util.html.md#config2py.util.get_configs_folder_for_app)([app_name, ...])       | Retrieve or create the configs directory specific to the given app name.                                                                                                                |
-| [`identity`](_autosummary/config2py.util.html.md#config2py.util.identity)(x)                                       | Function that just returns its argument.                                                                                                                                                |
-| [`is_default_configs_folder`](_autosummary/config2py.util.html.md#config2py.util.is_default_configs_folder)(path)                   | Whether `path` (however spelled) is config2py's own configs folder.                                                                                                                     |
-| [`is_not_empty`](_autosummary/config2py.util.html.md#config2py.util.is_not_empty)(x)                                   | Function that returns True if x is not empty.                                                                                                                                           |
-| [`is_repl`](_autosummary/config2py.util.html.md#config2py.util.is_repl)()                                         | Determines if the Python interpreter is running in REPL.                                                                                                                                |
-| [`looks_like_path`](_autosummary/config2py.util.html.md#config2py.util.looks_like_path)(src)                              | Whether `src` is spelled as a filesystem path rather than as an app name.                                                                                                               |
-| [`looks_like_secret`](_autosummary/config2py.util.html.md#config2py.util.looks_like_secret)(text)                           | True if `text` (typically a prompt naming a config key) looks secret.                                                                                                                   |
-| [`owner_only_opener`](_autosummary/config2py.util.html.md#config2py.util.owner_only_opener)(path, flags, \*[, ...])         | An `opener` for `open` that creates (or re-tightens) `path` as `0o600`.                                                                                                                 |
-| [`parse_assignments_from_py_source`](_autosummary/config2py.util.html.md#config2py.util.parse_assignments_from_py_source)(source_code, \*) | Parse assignments from python source code.                                                                                                                                              |
-| [`secure_makedirs`](_autosummary/config2py.util.html.md#config2py.util.secure_makedirs)(dirpath, \*[, exist_ok])          | `os.makedirs(dirpath, mode=0o700)`, re-tightening the mode if it already exists.                                                                                                        |
-| [`secure_open`](_autosummary/config2py.util.html.md#config2py.util.secure_open)(path[, mode, follow_symlinks, ...])   | `open(path, mode, **open_kwargs)` with owner-only (`0o600`) permissions.                                                                                                                |
-| [`setup_configs_folder`](_autosummary/config2py.util.html.md#config2py.util.setup_configs_folder)(configs_dir, \*[, ...])      | Create `configs_dir` (via `setup_callback`) and return it.                                                                                                                              |
-| [`system_default_for_app_data_folder`](_autosummary/config2py.util.html.md#config2py.util.system_default_for_app_data_folder)([...])         | Get the system default folder for `folder_kind`.                                                                                                                                        |
-| [`tighten_mode`](_autosummary/config2py.util.html.md#config2py.util.tighten_mode)(path, mode, \*[, strict])            | Set `path`'s permission bits to `mode`, only if they differ.                                                                                                                            |
-| [`unsafe_folder_reason`](_autosummary/config2py.util.html.md#config2py.util.unsafe_folder_reason)(dirpath, \*[, ...])          | Why a folder isn't safe to keep secrets in, or `None` if it looks fine.                                                                                                                 |
+| [`DFLT_MASKING_INPUT`](_autosummary/config2py.util.html.md#config2py.util.DFLT_MASKING_INPUT)(text)                           | True if `text` (typically a prompt naming a config key) looks secret.                                                                                                                   |
+|-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`always_true`](_autosummary/config2py.util.html.md#config2py.util.always_true)(x)                                     | Function that just returns True.                                                                                                                                                        |
+| [`app_folder_standards`](_autosummary/config2py.util.html.md#config2py.util.app_folder_standards)([os_name])                    | Return the `{folder_kind: FolderSpec}` table for the given `os.name`.                                                                                                                   |
+| [`ask_user_for_input`](_autosummary/config2py.util.html.md#config2py.util.ask_user_for_input)(prompt[, default, ...])         | Ask the user for input, optionally masking, validating and transforming the input.                                                                                                      |
+| [`atomic_write_bytes`](_autosummary/config2py.util.html.md#config2py.util.atomic_write_bytes)(path, data, \*[, ...])          | Write `data` to `path` (`0o600`) so a crash never leaves it empty or partial.                                                                                                           |
+| [`check_folder_is_private`](_autosummary/config2py.util.html.md#config2py.util.check_folder_is_private)(dirpath, \*[, ...])        | Check `dirpath` with `unsafe_folder_reason`, and act on a problem.                                                                                                                      |
+| [`create_directories`](_autosummary/config2py.util.html.md#config2py.util.create_directories)(dirpath[, max_dirs_to_make])    | Create directories up to a specified limit.                                                                                                                                             |
+| [`ensure_default_configs_folder`](_autosummary/config2py.util.html.md#config2py.util.ensure_default_configs_folder)()                    | Create config2py's own configs folder if needed, and return its path.                                                                                                                   |
+| [`ensure_seeded`](_autosummary/config2py.util.html.md#config2py.util.ensure_seeded)(target, package_name, ...[, ...])    | Copy a bundled seed file to *target* if it does not already exist.                                                                                                                      |
+| [`extract_variable_declarations`](_autosummary/config2py.util.html.md#config2py.util.extract_variable_declarations)(string[, expand])    | Reads the contents of a config file, extracting Unix-style environment variable declarations of the form `export {NAME}={value}`, returning a dictionary of `{NAME: value, ...}` pairs. |
+| [`get_app_folder`](_autosummary/config2py.util.html.md#config2py.util.get_app_folder)([app_name, setup_callback, ...])    | Retrieve or create the app directory specific to the given app name and folder kind.                                                                                                    |
+| [`get_app_rootdir`](_autosummary/config2py.util.html.md#config2py.util.get_app_rootdir)([folder_kind, ensure_exists])      | Returns the root directory for a specific folder kind.                                                                                                                                  |
+| [`get_configs_directory_for_app`](_autosummary/config2py.util.html.md#config2py.util.get_configs_directory_for_app)([app_name, ...])     | Retrieve or create the configs directory specific to the given app name.                                                                                                                |
+| [`get_configs_folder_for_app`](_autosummary/config2py.util.html.md#config2py.util.get_configs_folder_for_app)([app_name, ...])        | Retrieve or create the configs directory specific to the given app name.                                                                                                                |
+| [`identity`](_autosummary/config2py.util.html.md#config2py.util.identity)(x)                                        | Function that just returns its argument.                                                                                                                                                |
+| [`is_default_configs_folder`](_autosummary/config2py.util.html.md#config2py.util.is_default_configs_folder)(path)                    | Whether `path` (however spelled) is config2py's own configs folder.                                                                                                                     |
+| [`is_not_empty`](_autosummary/config2py.util.html.md#config2py.util.is_not_empty)(x)                                    | Function that returns True if x is not empty.                                                                                                                                           |
+| [`is_repl`](_autosummary/config2py.util.html.md#config2py.util.is_repl)()                                          | Determines if the Python interpreter is running in REPL.                                                                                                                                |
+| [`looks_like_path`](_autosummary/config2py.util.html.md#config2py.util.looks_like_path)(src)                               | Whether `src` is spelled as a filesystem path rather than as an app name.                                                                                                               |
+| [`looks_like_secret`](_autosummary/config2py.util.html.md#config2py.util.looks_like_secret)(text)                            | True if `text` (typically a prompt naming a config key) looks secret.                                                                                                                   |
+| [`owner_only_opener`](_autosummary/config2py.util.html.md#config2py.util.owner_only_opener)(path, flags, \*[, ...])          | An `opener` for `open` that creates (or re-tightens) `path` as `0o600`.                                                                                                                 |
+| [`parse_assignments_from_py_source`](_autosummary/config2py.util.html.md#config2py.util.parse_assignments_from_py_source)(source_code, \*)  | Parse assignments from python source code.                                                                                                                                              |
+| [`resolve_follow_symlinks`](_autosummary/config2py.util.html.md#config2py.util.resolve_follow_symlinks)(follow_symlinks, path, \*) | The boolean to act on for a `follow_symlinks` argument that defaults to `None`.                                                                                                         |
+| [`secure_makedirs`](_autosummary/config2py.util.html.md#config2py.util.secure_makedirs)(dirpath, \*[, exist_ok])           | `os.makedirs(dirpath, mode=0o700)`, re-tightening the mode if it already exists.                                                                                                        |
+| [`secure_open`](_autosummary/config2py.util.html.md#config2py.util.secure_open)(path[, mode, follow_symlinks, ...])    | `open(path, mode, **open_kwargs)` with owner-only (`0o600`) permissions.                                                                                                                |
+| [`setup_configs_folder`](_autosummary/config2py.util.html.md#config2py.util.setup_configs_folder)(configs_dir, \*[, ...])       | Create `configs_dir` (via `setup_callback`) and return it.                                                                                                                              |
+| [`system_default_for_app_data_folder`](_autosummary/config2py.util.html.md#config2py.util.system_default_for_app_data_folder)([...])          | Get the system default folder for `folder_kind`.                                                                                                                                        |
+| [`tighten_mode`](_autosummary/config2py.util.html.md#config2py.util.tighten_mode)(path, mode, \*[, strict])             | Set `path`'s permission bits to `mode`, only if they differ.                                                                                                                            |
+| [`unsafe_folder_reason`](_autosummary/config2py.util.html.md#config2py.util.unsafe_folder_reason)(dirpath, \*[, ...])           | Why a folder isn't safe to keep secrets in, or `None` if it looks fine.                                                                                                                 |
 
 ### Classes
 
@@ -3649,7 +3685,7 @@ Ask the user for input, optionally masking, validating and transforming the inpu
 * **Returns:**
   The user’s response (or the default value if the user entered nothing)
 
-### config2py.util.atomic_write_bytes(path, data, , follow_symlinks=True, beneath=None)
+### config2py.util.atomic_write_bytes(path, data, , follow_symlinks=None, beneath=None)
 
 Write `data` to `path` (`0o600`) so a crash never leaves it empty or partial.
 
@@ -4327,7 +4363,7 @@ False
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### config2py.util.owner_only_opener(path, flags, , follow_symlinks=True, dir_fd=None)
+### config2py.util.owner_only_opener(path, flags, , follow_symlinks=None, dir_fd=None)
 
 An `opener` for `open` that creates (or re-tightens) `path` as `0o600`.
 
@@ -4363,6 +4399,19 @@ Parse assignments from python source code.
 {'a': 1, 'b': 'hello', 'c': [1, 2, 3], 'd': 4}
 ```
 
+### config2py.util.resolve_follow_symlinks(follow_symlinks, path, , stacklevel=3)
+
+The boolean to act on for a `follow_symlinks` argument that defaults to `None`.
+
+`True` and `False` are returned as they are. `None` (the default, i.e. “not
+chosen”) means *follow*, as always, but warns with `SymlinkFollowedWarning` (once
+per link) when `path` actually is a symlink: the default will change to refuse
+symlinks in a future minor release, and passing `follow_symlinks=True` keeps the
+current behavior silently (see [https://github.com/i2mint/config2py/issues/54](https://github.com/i2mint/config2py/issues/54)).
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
 ### config2py.util.secure_makedirs(dirpath, , exist_ok=True)
 
 `os.makedirs(dirpath, mode=0o700)`, re-tightening the mode if it already exists.
@@ -4375,7 +4424,7 @@ config/secret files (see i2mint/config2py#15).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### config2py.util.secure_open(path, mode='w', , follow_symlinks=True, beneath=None, \*\*open_kwargs)
+### config2py.util.secure_open(path, mode='w', , follow_symlinks=None, beneath=None, \*\*open_kwargs)
 
 `open(path, mode, **open_kwargs)` with owner-only (`0o600`) permissions.
 
@@ -4480,18 +4529,16 @@ POSIX only (`None` elsewhere); a missing folder is `None` too.
 
 # About this build
 
-This documentation was built on **2026-11-26 14:17 UTC** from commit <a href="https://github.com/i2mint/config2py/commit/07985af99e240a39f2629b63832b2b1661b6ffc1"><code>07985af</code></a> on branch <code>master</code>, for **config2py 0.1.83** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-03 11:14 UTC** from commit <a href="https://github.com/i2mint/config2py/commit/2745345612076a9315961549f8ac176cda97a1a9"><code>2745345</code></a> on branch <code>master</code>, for **config2py 0.1.84** (from <code>pyproject.toml</code>).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.1.83) is behind the latest release on PyPI (0.1.84): `pip install config2py` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                                                                                                                                         |
 |---------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/config2py/commit/07985af99e240a39f2629b63832b2b1661b6ffc1"><code>07985af99e240a39f2629b63832b2b1661b6ffc1</code></a> |
+| Commit              | <a href="https://github.com/i2mint/config2py/commit/2745345612076a9315961549f8ac176cda97a1a9"><code>2745345612076a9315961549f8ac176cda97a1a9</code></a> |
 | Branch              | <code>master</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                    |
 | Working tree        | clean                                                                                                                                                   |
@@ -4502,9 +4549,9 @@ The documentation and the package may be misaligned:
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/config2py</code>                                                              |
-| Run          | <a href="https://github.com/i2mint/config2py/actions/runs/45837258776">45837258776</a>     |
+| Run          | <a href="https://github.com/i2mint/config2py/actions/runs/47093665220">47093665220</a>     |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>07985af99e240a39f2629b63832b2b1661b6ffc1</code> (in the history of the built commit) |
+| Event commit | <code>2745345612076a9315961549f8ac176cda97a1a9</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4529,13 +4576,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/config2py/0.1.84/">0.1.84</a>, newer than the documented version (0.1.83).
+Latest release: <a href="https://pypi.org/project/config2py/0.1.84/">0.1.84</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/config2py && cd config2py
-git checkout 07985af99e240a39f2629b63832b2b1661b6ffc1
+git checkout 2745345612076a9315961549f8ac176cda97a1a9
 pip install "epythet==0.2.25"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

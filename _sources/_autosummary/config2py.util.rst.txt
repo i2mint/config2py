@@ -36,6 +36,7 @@ config2py.util
       looks_like_secret
       owner_only_opener
       parse_assignments_from_py_source
+      resolve_follow_symlinks
       secure_makedirs
       secure_open
       setup_configs_folder

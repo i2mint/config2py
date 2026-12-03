@@ -346,6 +346,13 @@ assert database == {"key": "value"}
 * `get_configs_local_store`: Get a local store (mapping interface of local files) of configs for a given app or package name
 * `configs`: A default store instance for configs, defaulting to a local store under a default configuration local directory.
 
+## Hardening defaults are changing
+
+Stores that write files (`get_configs_local_store`, `ConfigStore`, `SecureTextFiles`, `secure_open`, `atomic_write_bytes`) follow a symlink at a value file’s path by default. That is changing in a future minor release, in two steps:
+
+* **Now:** following a symlink under the default (`follow_symlinks=None`) still works but issues a `SymlinkFollowedWarning` (once per link). Pass `follow_symlinks=True` to keep following silently, or `False` to refuse today.
+* **Next minor release:** the default becomes `follow_symlinks=False`, and `on_unsafe_folder` (which already warns for a folder owned by another user or writable by its group) becomes `"raise"`. Pass `follow_symlinks=True` / `on_unsafe_folder="warn"` to keep today’s behavior.
+
 ## get_config
 
 Get a config value from a list of sources.

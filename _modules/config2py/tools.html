@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=79510abc"></script>
+    <script src="../../_static/documentation_options.js?v=b2d89a71"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.83" />
+  <meta name="docsearch:version" content="0.1.84" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -771,12 +771,12 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    """</span>
 
     <span class="n">encoding</span> <span class="o">=</span> <span class="s2">"utf-8"</span>  <span class="c1"># what dol's TextFiles reads with</span>
-    <span class="n">_follow_symlinks</span> <span class="o">=</span> <span class="kc">True</span>  <span class="c1"># per-instance via ``__init__``; see ``__getstate__``</span>
+    <span class="n">_follow_symlinks</span> <span class="o">=</span> <span class="kc">None</span>  <span class="c1"># per-instance via ``__init__``; see ``__getstate__``</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
         <span class="o">*</span><span class="n">args</span><span class="p">,</span>
-        <span class="n">follow_symlinks</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+        <span class="n">follow_symlinks</span><span class="p">:</span> <span class="s2">"bool | None"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">on_unsafe_folder</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"warn"</span><span class="p">,</span>
         <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -784,7 +784,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        :param follow_symlinks: ``False`` refuses (``KeyError``) to write through a</span>
 <span class="sd">            symlink at a value file's path, or at any sub-folder of a key such as</span>
 <span class="sd">            ``sub/KEY`` (the root folder itself may be one: it is your choice).</span>
-<span class="sd">            ``True`` (the default) keeps ``open``'s behavior.</span>
+<span class="sd">            ``True`` follows it silently, like ``open``. The default (``None``) follows it</span>
+<span class="sd">            too but warns (``SymlinkFollowedWarning``) when a symlink is actually</span>
+<span class="sd">            followed: the default will become ``False`` in a future minor release.</span>
 <span class="sd">        :param on_unsafe_folder: What to do if the root folder is owned by another</span>
 <span class="sd">            user or writable by its group or by others (as ssh's ``StrictModes``</span>
 <span class="sd">            checks, folders above it included): ``"warn"`` (the default, once per</span>
@@ -805,7 +807,7 @@ window.runMermaid = runMermaid;</script>
     <span class="k">def</span><span class="w"> </span><span class="nf">__setstate__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">state</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Restore the state, including the symlink policy."""</span>
         <span class="n">state</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_follow_symlinks</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"_follow_symlinks"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_follow_symlinks</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"_follow_symlinks"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">__setstate__</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__setitem__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -855,7 +857,7 @@ window.runMermaid = runMermaid;</script>
     <span class="n">config_src</span><span class="o">=</span><span class="n">_DFLT_CONFIGS_FOLDER_PATH</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">configs_name</span><span class="o">=</span><span class="n">DFLT_CONFIGS_NAME</span><span class="p">,</span>
-    <span class="n">follow_symlinks</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">follow_symlinks</span><span class="p">:</span> <span class="s2">"bool | None"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">on_unsafe_folder</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"warn"</span><span class="p">,</span>
     <span class="n">kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"auto"</span><span class="p">,</span>
 <span class="p">):</span>
@@ -867,7 +869,9 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">        If it's a string, it's assumed to be an app name, from which to create a folder</span>
 <span class="sd">        (a ``pathlib.Path`` is always a path).</span>
 <span class="sd">    :param follow_symlinks: Whether the store may write through a symlink at a value</span>
-<span class="sd">        (or ini) file's path. ``False`` refuses to</span>
+<span class="sd">        (or ini) file's path. ``False`` refuses to; ``True`` follows silently; the default</span>
+<span class="sd">        (``None``) follows but warns when one is, and will become ``False`` in a future</span>
+<span class="sd">        minor release</span>
 <span class="sd">        (see https://github.com/i2mint/config2py/issues/45).</span>
 <span class="sd">    :param on_unsafe_folder: ``"warn"`` (default), ``"raise"`` or ``"ignore"`` when</span>
 <span class="sd">        a folder store's root (or, for an ini file, its folder; a sticky one like</span>

@@ -20,7 +20,7 @@ Various tools
 
 alias of [`SecureTextFiles`](#config2py.tools.SecureTextFiles)
 
-### *class* config2py.tools.SecureTextFiles(\*args, follow_symlinks=True, on_unsafe_folder='warn', \*\*kwargs)
+### *class* config2py.tools.SecureTextFiles(\*args, follow_symlinks=None, on_unsafe_folder='warn', \*\*kwargs)
 
 Bases: `TextFiles`
 
@@ -90,7 +90,7 @@ if you want to extract exports from only a specific file (env vars are often
 placed in different linked files), or the exports are defined in a string you hold,
 then this simple parser can be useful.
 
-### config2py.tools.get_configs_local_store(config_src='/home/runner/.config/config2py/configs', , configs_name='configs', follow_symlinks=True, on_unsafe_folder='warn', kind='auto')
+### config2py.tools.get_configs_local_store(config_src='/home/runner/.config/config2py/configs', , configs_name='configs', follow_symlinks=None, on_unsafe_folder='warn', kind='auto')
 
 Get the local store of configs.
 
@@ -100,8 +100,10 @@ Get the local store of configs.
     If it’s a file, it’s assumed to be an ini or cfg file.
     If it’s a string, it’s assumed to be an app name, from which to create a folder
     (a `pathlib.Path` is always a path).
-  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Whether the store may write through a symlink at a value
-    (or ini) file’s path. `False` refuses to
+  * **follow_symlinks** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – Whether the store may write through a symlink at a value
+    (or ini) file’s path. `False` refuses to; `True` follows silently; the default
+    (`None`) follows but warns when one is, and will become `False` in a future
+    minor release
     (see [https://github.com/i2mint/config2py/issues/45](https://github.com/i2mint/config2py/issues/45)).
   * **on_unsafe_folder** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – `"warn"` (default), `"raise"` or `"ignore"` when
     a folder store’s root (or, for an ini file, its folder; a sticky one like

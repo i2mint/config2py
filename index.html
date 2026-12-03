@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=79510abc"></script>
+    <script src="_static/documentation_options.js?v=b2d89a71"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.83" />
+  <meta name="docsearch:version" content="0.1.84" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -645,6 +645,14 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">get_configs_local_store</span></code>: Get a local store (mapping interface of local files) of configs for a given app or package name</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">configs</span></code>: A default store instance for configs, defaulting to a local store under a default configuration local directory.</p></li>
 </ul>
+<section id="hardening-defaults-are-changing">
+<h2>Hardening defaults are changing<a class="headerlink" href="#hardening-defaults-are-changing" title="Link to this heading">#</a></h2>
+<p>Stores that write files (<code class="docutils literal notranslate"><span class="pre">get_configs_local_store</span></code>, <code class="docutils literal notranslate"><span class="pre">ConfigStore</span></code>, <code class="docutils literal notranslate"><span class="pre">SecureTextFiles</span></code>, <code class="docutils literal notranslate"><span class="pre">secure_open</span></code>, <code class="docutils literal notranslate"><span class="pre">atomic_write_bytes</span></code>) follow a symlink at a value file’s path by default. That is changing in a future minor release, in two steps:</p>
+<ul class="simple">
+<li><p><strong>Now:</strong> following a symlink under the default (<code class="docutils literal notranslate"><span class="pre">follow_symlinks=None</span></code>) still works but issues a <code class="docutils literal notranslate"><span class="pre">SymlinkFollowedWarning</span></code> (once per link). Pass <code class="docutils literal notranslate"><span class="pre">follow_symlinks=True</span></code> to keep following silently, or <code class="docutils literal notranslate"><span class="pre">False</span></code> to refuse today.</p></li>
+<li><p><strong>Next minor release:</strong> the default becomes <code class="docutils literal notranslate"><span class="pre">follow_symlinks=False</span></code>, and <code class="docutils literal notranslate"><span class="pre">on_unsafe_folder</span></code> (which already warns for a folder owned by another user or writable by its group) becomes <code class="docutils literal notranslate"><span class="pre">&quot;raise&quot;</span></code>. Pass <code class="docutils literal notranslate"><span class="pre">follow_symlinks=True</span></code> / <code class="docutils literal notranslate"><span class="pre">on_unsafe_folder=&quot;warn&quot;</span></code> to keep today’s behavior.</p></li>
+</ul>
+</section>
 <section id="get-config">
 <span id="get_config"></span><h2>get_config<a class="headerlink" href="#get-config" title="Link to this heading">#</a></h2>
 <p>Get a config value from a list of sources.</p>
@@ -752,7 +760,7 @@ ruff<span class="w"> </span>check<span class="w"> </span>.
 </div>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-26 14:17 UTC from <a href="https://github.com/i2mint/config2py/commit/07985af99e240a39f2629b63832b2b1661b6ffc1">07985af</a> (master) · config2py 0.1.83 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-03 11:14 UTC from <a href="https://github.com/i2mint/config2py/commit/2745345612076a9315961549f8ac176cda97a1a9">2745345</a> (master) · config2py 0.1.84 · <a href="about-this-build.html">about this build</a></p>
 
                 </article>
               
@@ -813,6 +821,7 @@ ruff<span class="w"> </span>check<span class="w"> </span>.
 </ul>
 </li>
 <li class="toc-h1 nav-item toc-entry"><a class="reference internal nav-link" href="#a-few-notable-tools-you-can-import-from-config2py">A few notable tools you can import from config2py</a><ul class="pst-show_toc_level nav section-nav flex-column">
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#hardening-defaults-are-changing">Hardening defaults are changing</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#get-config">get_config</a></li>
 </ul>
 </li>

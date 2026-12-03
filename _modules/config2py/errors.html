@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=79510abc"></script>
+    <script src="../../_static/documentation_options.js?v=b2d89a71"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.83" />
+  <meta name="docsearch:version" content="0.1.84" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -745,6 +745,16 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../_autosummary/config2py.errors.html#config2py.Config2PyWarning">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">Config2PyWarning</span><span class="p">(</span><span class="ne">UserWarning</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Warnings issued by config2py (e.g. permissions it could not tighten)."""</span></div>
+
+
+
+<div class="viewcode-block" id="SymlinkFollowedWarning">
+<a class="viewcode-back" href="../../_autosummary/config2py.errors.html#config2py.SymlinkFollowedWarning">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">SymlinkFollowedWarning</span><span class="p">(</span><span class="n">Config2PyWarning</span><span class="p">,</span> <span class="ne">FutureWarning</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""A write went through a symlink because ``follow_symlinks`` was left at its</span>
+<span class="sd">    default. The default will change to refuse symlinks (``follow_symlinks=False``) in a</span>
+<span class="sd">    future minor release: pass ``follow_symlinks=True`` to keep following them</span>
+<span class="sd">    (see https://github.com/i2mint/config2py/issues/54)."""</span></div>
 
 
 

@@ -9,35 +9,36 @@ Utility functions for config2py.
 
 ### Functions
 
-| [`DFLT_MASKING_INPUT`](#config2py.util.DFLT_MASKING_INPUT)(text)                          | True if `text` (typically a prompt naming a config key) looks secret.                                                                                                                   |
-|----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| [`always_true`](#config2py.util.always_true)(x)                                    | Function that just returns True.                                                                                                                                                        |
-| [`app_folder_standards`](#config2py.util.app_folder_standards)([os_name])                   | Return the `{folder_kind: FolderSpec}` table for the given `os.name`.                                                                                                                   |
-| [`ask_user_for_input`](#config2py.util.ask_user_for_input)(prompt[, default, ...])        | Ask the user for input, optionally masking, validating and transforming the input.                                                                                                      |
-| [`atomic_write_bytes`](#config2py.util.atomic_write_bytes)(path, data, \*[, ...])         | Write `data` to `path` (`0o600`) so a crash never leaves it empty or partial.                                                                                                           |
-| [`check_folder_is_private`](#config2py.util.check_folder_is_private)(dirpath, \*[, ...])       | Check `dirpath` with `unsafe_folder_reason`, and act on a problem.                                                                                                                      |
-| [`create_directories`](#config2py.util.create_directories)(dirpath[, max_dirs_to_make])   | Create directories up to a specified limit.                                                                                                                                             |
-| [`ensure_default_configs_folder`](#config2py.util.ensure_default_configs_folder)()                   | Create config2py's own configs folder if needed, and return its path.                                                                                                                   |
-| [`ensure_seeded`](#config2py.util.ensure_seeded)(target, package_name, ...[, ...])   | Copy a bundled seed file to *target* if it does not already exist.                                                                                                                      |
-| [`extract_variable_declarations`](#config2py.util.extract_variable_declarations)(string[, expand])   | Reads the contents of a config file, extracting Unix-style environment variable declarations of the form `export {NAME}={value}`, returning a dictionary of `{NAME: value, ...}` pairs. |
-| [`get_app_folder`](#config2py.util.get_app_folder)([app_name, setup_callback, ...])   | Retrieve or create the app directory specific to the given app name and folder kind.                                                                                                    |
-| [`get_app_rootdir`](#config2py.util.get_app_rootdir)([folder_kind, ensure_exists])     | Returns the root directory for a specific folder kind.                                                                                                                                  |
-| [`get_configs_directory_for_app`](#config2py.util.get_configs_directory_for_app)([app_name, ...])    | Retrieve or create the configs directory specific to the given app name.                                                                                                                |
-| [`get_configs_folder_for_app`](#config2py.util.get_configs_folder_for_app)([app_name, ...])       | Retrieve or create the configs directory specific to the given app name.                                                                                                                |
-| [`identity`](#config2py.util.identity)(x)                                       | Function that just returns its argument.                                                                                                                                                |
-| [`is_default_configs_folder`](#config2py.util.is_default_configs_folder)(path)                   | Whether `path` (however spelled) is config2py's own configs folder.                                                                                                                     |
-| [`is_not_empty`](#config2py.util.is_not_empty)(x)                                   | Function that returns True if x is not empty.                                                                                                                                           |
-| [`is_repl`](#config2py.util.is_repl)()                                         | Determines if the Python interpreter is running in REPL.                                                                                                                                |
-| [`looks_like_path`](#config2py.util.looks_like_path)(src)                              | Whether `src` is spelled as a filesystem path rather than as an app name.                                                                                                               |
-| [`looks_like_secret`](#config2py.util.looks_like_secret)(text)                           | True if `text` (typically a prompt naming a config key) looks secret.                                                                                                                   |
-| [`owner_only_opener`](#config2py.util.owner_only_opener)(path, flags, \*[, ...])         | An `opener` for `open` that creates (or re-tightens) `path` as `0o600`.                                                                                                                 |
-| [`parse_assignments_from_py_source`](#config2py.util.parse_assignments_from_py_source)(source_code, \*) | Parse assignments from python source code.                                                                                                                                              |
-| [`secure_makedirs`](#config2py.util.secure_makedirs)(dirpath, \*[, exist_ok])          | `os.makedirs(dirpath, mode=0o700)`, re-tightening the mode if it already exists.                                                                                                        |
-| [`secure_open`](#config2py.util.secure_open)(path[, mode, follow_symlinks, ...])   | `open(path, mode, **open_kwargs)` with owner-only (`0o600`) permissions.                                                                                                                |
-| [`setup_configs_folder`](#config2py.util.setup_configs_folder)(configs_dir, \*[, ...])      | Create `configs_dir` (via `setup_callback`) and return it.                                                                                                                              |
-| [`system_default_for_app_data_folder`](#config2py.util.system_default_for_app_data_folder)([...])         | Get the system default folder for `folder_kind`.                                                                                                                                        |
-| [`tighten_mode`](#config2py.util.tighten_mode)(path, mode, \*[, strict])            | Set `path`'s permission bits to `mode`, only if they differ.                                                                                                                            |
-| [`unsafe_folder_reason`](#config2py.util.unsafe_folder_reason)(dirpath, \*[, ...])          | Why a folder isn't safe to keep secrets in, or `None` if it looks fine.                                                                                                                 |
+| [`DFLT_MASKING_INPUT`](#config2py.util.DFLT_MASKING_INPUT)(text)                           | True if `text` (typically a prompt naming a config key) looks secret.                                                                                                                   |
+|-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`always_true`](#config2py.util.always_true)(x)                                     | Function that just returns True.                                                                                                                                                        |
+| [`app_folder_standards`](#config2py.util.app_folder_standards)([os_name])                    | Return the `{folder_kind: FolderSpec}` table for the given `os.name`.                                                                                                                   |
+| [`ask_user_for_input`](#config2py.util.ask_user_for_input)(prompt[, default, ...])         | Ask the user for input, optionally masking, validating and transforming the input.                                                                                                      |
+| [`atomic_write_bytes`](#config2py.util.atomic_write_bytes)(path, data, \*[, ...])          | Write `data` to `path` (`0o600`) so a crash never leaves it empty or partial.                                                                                                           |
+| [`check_folder_is_private`](#config2py.util.check_folder_is_private)(dirpath, \*[, ...])        | Check `dirpath` with `unsafe_folder_reason`, and act on a problem.                                                                                                                      |
+| [`create_directories`](#config2py.util.create_directories)(dirpath[, max_dirs_to_make])    | Create directories up to a specified limit.                                                                                                                                             |
+| [`ensure_default_configs_folder`](#config2py.util.ensure_default_configs_folder)()                    | Create config2py's own configs folder if needed, and return its path.                                                                                                                   |
+| [`ensure_seeded`](#config2py.util.ensure_seeded)(target, package_name, ...[, ...])    | Copy a bundled seed file to *target* if it does not already exist.                                                                                                                      |
+| [`extract_variable_declarations`](#config2py.util.extract_variable_declarations)(string[, expand])    | Reads the contents of a config file, extracting Unix-style environment variable declarations of the form `export {NAME}={value}`, returning a dictionary of `{NAME: value, ...}` pairs. |
+| [`get_app_folder`](#config2py.util.get_app_folder)([app_name, setup_callback, ...])    | Retrieve or create the app directory specific to the given app name and folder kind.                                                                                                    |
+| [`get_app_rootdir`](#config2py.util.get_app_rootdir)([folder_kind, ensure_exists])      | Returns the root directory for a specific folder kind.                                                                                                                                  |
+| [`get_configs_directory_for_app`](#config2py.util.get_configs_directory_for_app)([app_name, ...])     | Retrieve or create the configs directory specific to the given app name.                                                                                                                |
+| [`get_configs_folder_for_app`](#config2py.util.get_configs_folder_for_app)([app_name, ...])        | Retrieve or create the configs directory specific to the given app name.                                                                                                                |
+| [`identity`](#config2py.util.identity)(x)                                        | Function that just returns its argument.                                                                                                                                                |
+| [`is_default_configs_folder`](#config2py.util.is_default_configs_folder)(path)                    | Whether `path` (however spelled) is config2py's own configs folder.                                                                                                                     |
+| [`is_not_empty`](#config2py.util.is_not_empty)(x)                                    | Function that returns True if x is not empty.                                                                                                                                           |
+| [`is_repl`](#config2py.util.is_repl)()                                          | Determines if the Python interpreter is running in REPL.                                                                                                                                |
+| [`looks_like_path`](#config2py.util.looks_like_path)(src)                               | Whether `src` is spelled as a filesystem path rather than as an app name.                                                                                                               |
+| [`looks_like_secret`](#config2py.util.looks_like_secret)(text)                            | True if `text` (typically a prompt naming a config key) looks secret.                                                                                                                   |
+| [`owner_only_opener`](#config2py.util.owner_only_opener)(path, flags, \*[, ...])          | An `opener` for `open` that creates (or re-tightens) `path` as `0o600`.                                                                                                                 |
+| [`parse_assignments_from_py_source`](#config2py.util.parse_assignments_from_py_source)(source_code, \*)  | Parse assignments from python source code.                                                                                                                                              |
+| [`resolve_follow_symlinks`](#config2py.util.resolve_follow_symlinks)(follow_symlinks, path, \*) | The boolean to act on for a `follow_symlinks` argument that defaults to `None`.                                                                                                         |
+| [`secure_makedirs`](#config2py.util.secure_makedirs)(dirpath, \*[, exist_ok])           | `os.makedirs(dirpath, mode=0o700)`, re-tightening the mode if it already exists.                                                                                                        |
+| [`secure_open`](#config2py.util.secure_open)(path[, mode, follow_symlinks, ...])    | `open(path, mode, **open_kwargs)` with owner-only (`0o600`) permissions.                                                                                                                |
+| [`setup_configs_folder`](#config2py.util.setup_configs_folder)(configs_dir, \*[, ...])       | Create `configs_dir` (via `setup_callback`) and return it.                                                                                                                              |
+| [`system_default_for_app_data_folder`](#config2py.util.system_default_for_app_data_folder)([...])          | Get the system default folder for `folder_kind`.                                                                                                                                        |
+| [`tighten_mode`](#config2py.util.tighten_mode)(path, mode, \*[, strict])             | Set `path`'s permission bits to `mode`, only if they differ.                                                                                                                            |
+| [`unsafe_folder_reason`](#config2py.util.unsafe_folder_reason)(dirpath, \*[, ...])           | Why a folder isn't safe to keep secrets in, or `None` if it looks fine.                                                                                                                 |
 
 ### Classes
 
@@ -224,7 +225,7 @@ Ask the user for input, optionally masking, validating and transforming the inpu
 * **Returns:**
   The user’s response (or the default value if the user entered nothing)
 
-### config2py.util.atomic_write_bytes(path, data, , follow_symlinks=True, beneath=None)
+### config2py.util.atomic_write_bytes(path, data, , follow_symlinks=None, beneath=None)
 
 Write `data` to `path` (`0o600`) so a crash never leaves it empty or partial.
 
@@ -902,7 +903,7 @@ False
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### config2py.util.owner_only_opener(path, flags, , follow_symlinks=True, dir_fd=None)
+### config2py.util.owner_only_opener(path, flags, , follow_symlinks=None, dir_fd=None)
 
 An `opener` for `open` that creates (or re-tightens) `path` as `0o600`.
 
@@ -938,6 +939,19 @@ Parse assignments from python source code.
 {'a': 1, 'b': 'hello', 'c': [1, 2, 3], 'd': 4}
 ```
 
+### config2py.util.resolve_follow_symlinks(follow_symlinks, path, , stacklevel=3)
+
+The boolean to act on for a `follow_symlinks` argument that defaults to `None`.
+
+`True` and `False` are returned as they are. `None` (the default, i.e. “not
+chosen”) means *follow*, as always, but warns with `SymlinkFollowedWarning` (once
+per link) when `path` actually is a symlink: the default will change to refuse
+symlinks in a future minor release, and passing `follow_symlinks=True` keeps the
+current behavior silently (see [https://github.com/i2mint/config2py/issues/54](https://github.com/i2mint/config2py/issues/54)).
+
+* **Return type:**
+  [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
+
 ### config2py.util.secure_makedirs(dirpath, , exist_ok=True)
 
 `os.makedirs(dirpath, mode=0o700)`, re-tightening the mode if it already exists.
@@ -950,7 +964,7 @@ config/secret files (see i2mint/config2py#15).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### config2py.util.secure_open(path, mode='w', , follow_symlinks=True, beneath=None, \*\*open_kwargs)
+### config2py.util.secure_open(path, mode='w', , follow_symlinks=None, beneath=None, \*\*open_kwargs)
 
 `open(path, mode, **open_kwargs)` with owner-only (`0o600`) permissions.
 

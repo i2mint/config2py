@@ -21,5 +21,6 @@ config2py.errors
       ConfigNotFound
       InsecureConfigFolderWarning
       MissingConfigFileWarning
+      SymlinkFollowedWarning
       UserInputUnavailable
    
