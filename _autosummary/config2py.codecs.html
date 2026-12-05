@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=16a01e68"></script>
+    <script src="../_static/documentation_options.js?v=21589402"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.85" />
+  <meta name="docsearch:version" content="0.1.86" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -435,31 +435,34 @@ shared store). See <a class="github reference external" href="https://github.com
 <tr class="row-even"><td><p><a class="reference internal" href="#config2py.codecs.disable_pickle_decoding" title="config2py.codecs.disable_pickle_decoding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">disable_pickle_decoding</span></code></a>()</p></td>
 <td><p>Undo <a class="reference internal" href="#config2py.codecs.enable_pickle_decoding" title="config2py.codecs.enable_pickle_decoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">enable_pickle_decoding()</span></code></a> (the default state).</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#config2py.codecs.decode_by_extension" title="config2py.codecs.decode_by_extension"><code class="xref py py-obj docutils literal notranslate"><span class="pre">decode_by_extension</span></code></a>(key, data)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#config2py.codecs.pickle_decoding" title="config2py.codecs.pickle_decoding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">pickle_decoding</span></code></a>()</p></td>
+<td><p>Allow <code class="docutils literal notranslate"><span class="pre">.pkl</span></code> / <code class="docutils literal notranslate"><span class="pre">.pickle</span></code> decoding inside a <code class="docutils literal notranslate"><span class="pre">with</span></code> block only.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#config2py.codecs.decode_by_extension" title="config2py.codecs.decode_by_extension"><code class="xref py py-obj docutils literal notranslate"><span class="pre">decode_by_extension</span></code></a>(key, data, *[, allow_pickle])</p></td>
 <td><p>Decode data based on key's extension.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#config2py.codecs.encode_by_extension" title="config2py.codecs.encode_by_extension"><code class="xref py py-obj docutils literal notranslate"><span class="pre">encode_by_extension</span></code></a>(key, obj)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#config2py.codecs.encode_by_extension" title="config2py.codecs.encode_by_extension"><code class="xref py py-obj docutils literal notranslate"><span class="pre">encode_by_extension</span></code></a>(key, obj)</p></td>
 <td><p>Encode object based on key's extension.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#config2py.codecs.get_extension" title="config2py.codecs.get_extension"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_extension</span></code></a>(key)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#config2py.codecs.get_extension" title="config2py.codecs.get_extension"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_extension</span></code></a>(key)</p></td>
 <td><p>Extract extension from a key (filename, path, etc.).</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#config2py.codecs.register_codec" title="config2py.codecs.register_codec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_codec</span></code></a>(extension, *[, encoder, ...])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#config2py.codecs.register_codec" title="config2py.codecs.register_codec"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_codec</span></code></a>(extension, *[, encoder, ...])</p></td>
 <td><p>Register encoder and/or decoder for an extension.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#config2py.codecs.register_decoder" title="config2py.codecs.register_decoder"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_decoder</span></code></a>(extension, *[, overwrite])</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#config2py.codecs.register_decoder" title="config2py.codecs.register_decoder"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_decoder</span></code></a>(extension, *[, overwrite])</p></td>
 <td><p>Decorator to register a decoder function.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#config2py.codecs.register_encoder" title="config2py.codecs.register_encoder"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_encoder</span></code></a>(extension, *[, overwrite])</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#config2py.codecs.register_encoder" title="config2py.codecs.register_encoder"><code class="xref py py-obj docutils literal notranslate"><span class="pre">register_encoder</span></code></a>(extension, *[, overwrite])</p></td>
 <td><p>Decorator to register an encoder function.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#config2py.codecs.list_registered_extensions" title="config2py.codecs.list_registered_extensions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_registered_extensions</span></code></a>()</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#config2py.codecs.list_registered_extensions" title="config2py.codecs.list_registered_extensions"><code class="xref py py-obj docutils literal notranslate"><span class="pre">list_registered_extensions</span></code></a>()</p></td>
 <td><p>List all registered extensions.</p></td>
 </tr>
-<tr class="row-even"><td><p><a class="reference internal" href="#config2py.codecs.is_extension_registered" title="config2py.codecs.is_extension_registered"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_extension_registered</span></code></a>(extension)</p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#config2py.codecs.is_extension_registered" title="config2py.codecs.is_extension_registered"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_extension_registered</span></code></a>(extension)</p></td>
 <td><p>Check if an extension has any codec registered.</p></td>
 </tr>
-<tr class="row-odd"><td><p><a class="reference internal" href="#config2py.codecs.get_codec_info" title="config2py.codecs.get_codec_info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_codec_info</span></code></a>(extension)</p></td>
+<tr class="row-even"><td><p><a class="reference internal" href="#config2py.codecs.get_codec_info" title="config2py.codecs.get_codec_info"><code class="xref py py-obj docutils literal notranslate"><span class="pre">get_codec_info</span></code></a>(extension)</p></td>
 <td><p>Get information about a registered codec.</p></td>
 </tr>
 </tbody>
@@ -467,13 +470,16 @@ shared store). See <a class="github reference external" href="https://github.com
 </div>
 <dl class="py function">
 <dt class="sig sig-object py" id="config2py.codecs.decode_by_extension">
-<span class="sig-prename descclassname"><span class="pre">config2py.codecs.</span></span><span class="sig-name descname"><span class="pre">decode_by_extension</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/config2py/codecs.html#decode_by_extension"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#config2py.codecs.decode_by_extension" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">config2py.codecs.</span></span><span class="sig-name descname"><span class="pre">decode_by_extension</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">allow_pickle</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/config2py/codecs.html#decode_by_extension"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#config2py.codecs.decode_by_extension" title="Link to this definition">#</a></dt>
 <dd><p>Decode data based on key’s extension.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>key</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Key or filename with extension</p></li>
 <li><p><strong>data</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#bytes" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bytes</span></code></a></span>) – Bytes to decode</p></li>
+<li><p><strong>allow_pickle</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Decode <code class="docutils literal notranslate"><span class="pre">.pkl</span></code> / <code class="docutils literal notranslate"><span class="pre">.pickle</span></code> with <code class="docutils literal notranslate"><span class="pre">pickle.loads</span></code> for this
+call only, without the process-wide <code class="docutils literal notranslate"><span class="pre">enable_pickle_decoding()</span></code>. Same
+trust requirement. <code class="docutils literal notranslate"><span class="pre">pickle_decoding()</span></code> does the same for a block.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -489,7 +495,8 @@ shared store). See <a class="github reference external" href="https://github.com
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p>The decoder is chosen by the key’s extension alone. <code class="docutils literal notranslate"><span class="pre">.pkl</span></code> and
-<code class="docutils literal notranslate"><span class="pre">.pickle</span></code> have no decoder until <code class="docutils literal notranslate"><span class="pre">enable_pickle_decoding()</span></code> is called,
+<code class="docutils literal notranslate"><span class="pre">.pickle</span></code> have no decoder until <code class="docutils literal notranslate"><span class="pre">enable_pickle_decoding()</span></code> is called
+(or <code class="docutils literal notranslate"><span class="pre">allow_pickle=True</span></code> / <code class="docutils literal notranslate"><span class="pre">pickle_decoding()</span></code> is used),
 because <code class="docutils literal notranslate"><span class="pre">pickle.loads</span></code> can execute arbitrary code.</p>
 </div>
 <p class="rubric">Examples</p>
@@ -665,6 +672,31 @@ yourself or otherwise fully trust (never bytes from a remote or shared store).</
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="config2py.codecs.pickle_decoding">
+<span class="sig-prename descclassname"><span class="pre">config2py.codecs.</span></span><span class="sig-name descname"><span class="pre">pickle_decoding</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/config2py/codecs.html#pickle_decoding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#config2py.codecs.pickle_decoding" title="Link to this definition">#</a></dt>
+<dd><p>Allow <code class="docutils literal notranslate"><span class="pre">.pkl</span></code> / <code class="docutils literal notranslate"><span class="pre">.pickle</span></code> decoding inside a <code class="docutils literal notranslate"><span class="pre">with</span></code> block only.</p>
+<p>Backed by a <code class="docutils literal notranslate"><span class="pre">ContextVar</span></code>: other threads are unaffected, which the process-wide
+<a class="reference internal" href="#config2py.codecs.enable_pickle_decoding" title="config2py.codecs.enable_pickle_decoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">enable_pickle_decoding()</span></code></a> does not give you. But every <code class="docutils literal notranslate"><span class="pre">decode_by_extension</span></code>
+call made in this context while the block is open is covered, including one made by
+a library you call, and any task or <code class="docutils literal notranslate"><span class="pre">asyncio.to_thread</span></code> call <em>started inside</em> the
+block inherits the permission (it copies the context) even after the block exits.
+Never <code class="docutils literal notranslate"><span class="pre">yield</span></code> or <code class="docutils literal notranslate"><span class="pre">await</span></code> inside the block. For the narrowest permission prefer
+<code class="docutils literal notranslate"><span class="pre">decode_by_extension(...,</span> <span class="pre">allow_pickle=True)</span></code>. Same trust requirement: only for
+bytes you produced yourself.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pickle</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">blob</span> <span class="o">=</span> <span class="n">pickle</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s1">'a'</span><span class="p">:</span> <span class="mi">1</span><span class="p">})</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">with</span> <span class="n">pickle_decoding</span><span class="p">():</span>
+<span class="gp">... </span>    <span class="n">decode_by_extension</span><span class="p">(</span><span class="s1">'x.pkl'</span><span class="p">,</span> <span class="n">blob</span><span class="p">)</span>
+<span class="go">{'a': 1}</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">decode_by_extension</span><span class="p">(</span><span class="s1">'x.pkl'</span><span class="p">,</span> <span class="n">blob</span><span class="p">)</span>
+<span class="gt">Traceback (most recent call last):</span>
+<span class="w">  </span><span class="c">...</span>
+<span class="gr">ValueError</span>: <span class="n">No decoder registered for extension: '.pkl'...</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="config2py.codecs.register_codec">
 <span class="sig-prename descclassname"><span class="pre">config2py.codecs.</span></span><span class="sig-name descname"><span class="pre">register_codec</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">extension</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">encoder</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">decoder</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overwrite</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dependency</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/config2py/codecs.html#register_codec"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#config2py.codecs.register_codec" title="Link to this definition">#</a></dt>
 <dd><p>Register encoder and/or decoder for an extension.</p>
@@ -796,6 +828,7 @@ yourself or otherwise fully trust (never bytes from a remote or shared store).</
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.codecs.get_extension"><code class="docutils literal notranslate"><span class="pre">get_extension()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.codecs.is_extension_registered"><code class="docutils literal notranslate"><span class="pre">is_extension_registered()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.codecs.list_registered_extensions"><code class="docutils literal notranslate"><span class="pre">list_registered_extensions()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.codecs.pickle_decoding"><code class="docutils literal notranslate"><span class="pre">pickle_decoding()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.codecs.register_codec"><code class="docutils literal notranslate"><span class="pre">register_codec()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.codecs.register_decoder"><code class="docutils literal notranslate"><span class="pre">register_decoder()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.codecs.register_encoder"><code class="docutils literal notranslate"><span class="pre">register_encoder()</span></code></a></li>

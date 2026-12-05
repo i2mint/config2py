@@ -10,6 +10,7 @@ config2py.codecs
    
       enable_pickle_decoding
       disable_pickle_decoding
+      pickle_decoding
       decode_by_extension
       encode_by_extension
       get_extension

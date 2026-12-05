@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=16a01e68"></script>
+    <script src="../../_static/documentation_options.js?v=21589402"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.85" />
+  <meta name="docsearch:version" content="0.1.86" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -749,6 +749,8 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">TypeVar</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Optional</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">contextlib</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">contextvars</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">pickle</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">csv</span>
@@ -759,6 +761,7 @@ window.runMermaid = runMermaid;</script>
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s2">"enable_pickle_decoding"</span><span class="p">,</span>
     <span class="s2">"disable_pickle_decoding"</span><span class="p">,</span>
+    <span class="s2">"pickle_decoding"</span><span class="p">,</span>
     <span class="c1"># Core functions</span>
     <span class="s2">"decode_by_extension"</span><span class="p">,</span>
     <span class="s2">"encode_by_extension"</span><span class="p">,</span>
@@ -829,12 +832,15 @@ window.runMermaid = runMermaid;</script>
 
 <div class="viewcode-block" id="decode_by_extension">
 <a class="viewcode-back" href="../../_autosummary/config2py.codecs.html#config2py.codecs.decode_by_extension">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">decode_by_extension</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">decode_by_extension</span><span class="p">(</span><span class="n">key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">allow_pickle</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Decode data based on key's extension.</span>
 
 <span class="sd">    Args:</span>
 <span class="sd">        key: Key or filename with extension</span>
 <span class="sd">        data: Bytes to decode</span>
+<span class="sd">        allow_pickle: Decode ``.pkl`` / ``.pickle`` with ``pickle.loads`` for this</span>
+<span class="sd">            call only, without the process-wide ``enable_pickle_decoding()``. Same</span>
+<span class="sd">            trust requirement. ``pickle_decoding()`` does the same for a block.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        Decoded Python object</span>
@@ -844,7 +850,8 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">    Warning:</span>
 <span class="sd">        The decoder is chosen by the key's extension alone. ``.pkl`` and</span>
-<span class="sd">        ``.pickle`` have no decoder until ``enable_pickle_decoding()`` is called,</span>
+<span class="sd">        ``.pickle`` have no decoder until ``enable_pickle_decoding()`` is called</span>
+<span class="sd">        (or ``allow_pickle=True`` / ``pickle_decoding()`` is used),</span>
 <span class="sd">        because ``pickle.loads`` can execute arbitrary code.</span>
 
 <span class="sd">    Examples:</span>
@@ -856,12 +863,18 @@ window.runMermaid = runMermaid;</script>
     <span class="n">ext</span> <span class="o">=</span> <span class="n">get_extension</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
     <span class="n">ext_with_dot</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">".</span><span class="si">{</span><span class="n">ext</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">ext</span> <span class="k">else</span> <span class="s2">""</span>
     <span class="n">decoder</span> <span class="o">=</span> <span class="n">EXTENSION_TO_DECODER</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ext_with_dot</span><span class="p">)</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="n">decoder</span> <span class="ow">is</span> <span class="kc">None</span>
+        <span class="ow">and</span> <span class="n">ext_with_dot</span> <span class="ow">in</span> <span class="n">PICKLE_EXTENSIONS</span>
+        <span class="ow">and</span> <span class="p">(</span><span class="n">allow_pickle</span> <span class="ow">is</span> <span class="kc">True</span> <span class="ow">or</span> <span class="n">_PICKLE_SCOPE</span><span class="o">.</span><span class="n">get</span><span class="p">())</span>
+    <span class="p">):</span>
+        <span class="n">decoder</span> <span class="o">=</span> <span class="n">pickle</span><span class="o">.</span><span class="n">loads</span>
     <span class="k">if</span> <span class="n">decoder</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">available</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">EXTENSION_TO_DECODER</span><span class="o">.</span><span class="n">keys</span><span class="p">()))</span>
         <span class="n">hint</span> <span class="o">=</span> <span class="p">(</span>
             <span class="s2">" Pickle decoding is off by default because pickle.loads can execute "</span>
-            <span class="s2">"arbitrary code; call config2py.codecs.enable_pickle_decoding() if you "</span>
-            <span class="s2">"trust this data."</span>
+            <span class="s2">"arbitrary code; pass allow_pickle=True, use pickle_decoding(), or call "</span>
+            <span class="s2">"config2py.codecs.enable_pickle_decoding() if you trust this data."</span>
             <span class="k">if</span> <span class="n">ext_with_dot</span> <span class="ow">in</span> <span class="n">PICKLE_EXTENSIONS</span>
             <span class="k">else</span> <span class="s2">""</span>
         <span class="p">)</span>
@@ -1143,6 +1156,47 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">    """</span>
     <span class="k">for</span> <span class="n">ext</span> <span class="ow">in</span> <span class="n">PICKLE_EXTENSIONS</span><span class="p">:</span>
         <span class="n">register_codec</span><span class="p">(</span><span class="n">ext</span><span class="p">,</span> <span class="n">decoder</span><span class="o">=</span><span class="n">pickle</span><span class="o">.</span><span class="n">loads</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+
+
+
+<span class="n">_PICKLE_SCOPE</span><span class="p">:</span> <span class="n">contextvars</span><span class="o">.</span><span class="n">ContextVar</span> <span class="o">=</span> <span class="n">contextvars</span><span class="o">.</span><span class="n">ContextVar</span><span class="p">(</span>
+    <span class="s2">"config2py_pickle_decoding"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">False</span>
+<span class="p">)</span>
+
+
+<div class="viewcode-block" id="pickle_decoding">
+<a class="viewcode-back" href="../../_autosummary/config2py.codecs.html#config2py.codecs.pickle_decoding">[docs]</a>
+<span class="nd">@contextlib</span><span class="o">.</span><span class="n">contextmanager</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">pickle_decoding</span><span class="p">():</span>
+<span class="w">    </span><span class="sd">"""Allow ``.pkl`` / ``.pickle`` decoding inside a ``with`` block only.</span>
+
+<span class="sd">    Backed by a ``ContextVar``: other threads are unaffected, which the process-wide</span>
+<span class="sd">    :func:`enable_pickle_decoding` does not give you. But every ``decode_by_extension``</span>
+<span class="sd">    call made in this context while the block is open is covered, including one made by</span>
+<span class="sd">    a library you call, and any task or ``asyncio.to_thread`` call *started inside* the</span>
+<span class="sd">    block inherits the permission (it copies the context) even after the block exits.</span>
+<span class="sd">    Never ``yield`` or ``await`` inside the block. For the narrowest permission prefer</span>
+<span class="sd">    ``decode_by_extension(..., allow_pickle=True)``. Same trust requirement: only for</span>
+<span class="sd">    bytes you produced yourself.</span>
+
+<span class="sd">    &gt;&gt;&gt; import pickle</span>
+<span class="sd">    &gt;&gt;&gt; blob = pickle.dumps({'a': 1})</span>
+<span class="sd">    &gt;&gt;&gt; with pickle_decoding():</span>
+<span class="sd">    ...     decode_by_extension('x.pkl', blob)</span>
+<span class="sd">    {'a': 1}</span>
+<span class="sd">    &gt;&gt;&gt; decode_by_extension('x.pkl', blob)</span>
+<span class="sd">    Traceback (most recent call last):</span>
+<span class="sd">      ...</span>
+<span class="sd">    ValueError: No decoder registered for extension: '.pkl'...</span>
+<span class="sd">    """</span>
+    <span class="n">token</span> <span class="o">=</span> <span class="n">_PICKLE_SCOPE</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">yield</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">_PICKLE_SCOPE</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">token</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>  <span class="c1"># closed in another context (an abandoned generator)</span>
+            <span class="n">_PICKLE_SCOPE</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span></div>
 
 
 

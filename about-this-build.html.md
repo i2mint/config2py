@@ -2,7 +2,7 @@
 
 # About this build
 
-This documentation was built on **2026-12-05 19:58 UTC** from commit <a href="https://github.com/i2mint/config2py/commit/c13f57e9566ceba8a5ec6d4a41d80f980e13d021"><code>c13f57e</code></a> on branch <code>master</code>, for **config2py 0.1.85** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 23:17 UTC** from commit <a href="https://github.com/i2mint/config2py/commit/4c6cd1a3bec90731ed6b61e35dabe596e92b4186"><code>4c6cd1a</code></a> on branch <code>master</code>, for **config2py 0.1.86** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -11,7 +11,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                         |
 |---------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/config2py/commit/c13f57e9566ceba8a5ec6d4a41d80f980e13d021"><code>c13f57e9566ceba8a5ec6d4a41d80f980e13d021</code></a> |
+| Commit              | <a href="https://github.com/i2mint/config2py/commit/4c6cd1a3bec90731ed6b61e35dabe596e92b4186"><code>4c6cd1a3bec90731ed6b61e35dabe596e92b4186</code></a> |
 | Branch              | <code>master</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                    |
 | Working tree        | clean                                                                                                                                                   |
@@ -22,9 +22,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/config2py</code>                                                              |
-| Run          | <a href="https://github.com/i2mint/config2py/actions/runs/47562433529">47562433529</a>     |
+| Run          | <a href="https://github.com/i2mint/config2py/actions/runs/47581489234">47581489234</a>     |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>c13f57e9566ceba8a5ec6d4a41d80f980e13d021</code> (in the history of the built commit) |
+| Event commit | <code>4c6cd1a3bec90731ed6b61e35dabe596e92b4186</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +49,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/config2py/0.1.85/">0.1.85</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/config2py/0.1.86/">0.1.86</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/config2py && cd config2py
-git checkout c13f57e9566ceba8a5ec6d4a41d80f980e13d021
+git checkout 4c6cd1a3bec90731ed6b61e35dabe596e92b4186
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

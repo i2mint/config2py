@@ -1,4 +1,4 @@
-> built 2026-12-05 19:58 UTC from c13f57e (master) · config2py 0.1.85. Details: build_info.json
+> built 2026-12-05 23:17 UTC from 4c6cd1a (master) · config2py 0.1.86. Details: build_info.json
 
 # index.html.md
 
@@ -1017,26 +1017,30 @@ shared store). See [https://github.com/i2mint/config2py/issues/29](https://githu
 
 ### Functions
 
-| [`enable_pickle_decoding`](_autosummary/config2py.codecs.html.md#config2py.codecs.enable_pickle_decoding)()                      | Let `decode_by_extension` decode `.pkl` and `.pickle` with `pickle.loads`.                          |
-|------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
-| [`disable_pickle_decoding`](_autosummary/config2py.codecs.html.md#config2py.codecs.disable_pickle_decoding)()                     | Undo [`enable_pickle_decoding()`](_autosummary/config2py.codecs.html.md#config2py.codecs.enable_pickle_decoding) (the default state). |
-| [`decode_by_extension`](_autosummary/config2py.codecs.html.md#config2py.codecs.decode_by_extension)(key, data)                | Decode data based on key's extension.                                                               |
-| [`encode_by_extension`](_autosummary/config2py.codecs.html.md#config2py.codecs.encode_by_extension)(key, obj)                 | Encode object based on key's extension.                                                             |
-| [`get_extension`](_autosummary/config2py.codecs.html.md#config2py.codecs.get_extension)(key)                            | Extract extension from a key (filename, path, etc.).                                                |
-| [`register_codec`](_autosummary/config2py.codecs.html.md#config2py.codecs.register_codec)(extension, \*[, encoder, ...]) | Register encoder and/or decoder for an extension.                                                   |
-| [`register_decoder`](_autosummary/config2py.codecs.html.md#config2py.codecs.register_decoder)(extension, \*[, overwrite])  | Decorator to register a decoder function.                                                           |
-| [`register_encoder`](_autosummary/config2py.codecs.html.md#config2py.codecs.register_encoder)(extension, \*[, overwrite])  | Decorator to register an encoder function.                                                          |
-| [`list_registered_extensions`](_autosummary/config2py.codecs.html.md#config2py.codecs.list_registered_extensions)()                  | List all registered extensions.                                                                     |
-| [`is_extension_registered`](_autosummary/config2py.codecs.html.md#config2py.codecs.is_extension_registered)(extension)            | Check if an extension has any codec registered.                                                     |
-| [`get_codec_info`](_autosummary/config2py.codecs.html.md#config2py.codecs.get_codec_info)(extension)                     | Get information about a registered codec.                                                           |
+| [`enable_pickle_decoding`](_autosummary/config2py.codecs.html.md#config2py.codecs.enable_pickle_decoding)()                           | Let `decode_by_extension` decode `.pkl` and `.pickle` with `pickle.loads`.                          |
+|-----------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
+| [`disable_pickle_decoding`](_autosummary/config2py.codecs.html.md#config2py.codecs.disable_pickle_decoding)()                          | Undo [`enable_pickle_decoding()`](_autosummary/config2py.codecs.html.md#config2py.codecs.enable_pickle_decoding) (the default state). |
+| [`pickle_decoding`](_autosummary/config2py.codecs.html.md#config2py.codecs.pickle_decoding)()                                  | Allow `.pkl` / `.pickle` decoding inside a `with` block only.                                       |
+| [`decode_by_extension`](_autosummary/config2py.codecs.html.md#config2py.codecs.decode_by_extension)(key, data, \*[, allow_pickle]) | Decode data based on key's extension.                                                               |
+| [`encode_by_extension`](_autosummary/config2py.codecs.html.md#config2py.codecs.encode_by_extension)(key, obj)                      | Encode object based on key's extension.                                                             |
+| [`get_extension`](_autosummary/config2py.codecs.html.md#config2py.codecs.get_extension)(key)                                 | Extract extension from a key (filename, path, etc.).                                                |
+| [`register_codec`](_autosummary/config2py.codecs.html.md#config2py.codecs.register_codec)(extension, \*[, encoder, ...])      | Register encoder and/or decoder for an extension.                                                   |
+| [`register_decoder`](_autosummary/config2py.codecs.html.md#config2py.codecs.register_decoder)(extension, \*[, overwrite])       | Decorator to register a decoder function.                                                           |
+| [`register_encoder`](_autosummary/config2py.codecs.html.md#config2py.codecs.register_encoder)(extension, \*[, overwrite])       | Decorator to register an encoder function.                                                          |
+| [`list_registered_extensions`](_autosummary/config2py.codecs.html.md#config2py.codecs.list_registered_extensions)()                       | List all registered extensions.                                                                     |
+| [`is_extension_registered`](_autosummary/config2py.codecs.html.md#config2py.codecs.is_extension_registered)(extension)                 | Check if an extension has any codec registered.                                                     |
+| [`get_codec_info`](_autosummary/config2py.codecs.html.md#config2py.codecs.get_codec_info)(extension)                          | Get information about a registered codec.                                                           |
 
-### config2py.codecs.decode_by_extension(key, data)
+### config2py.codecs.decode_by_extension(key, data, , allow_pickle=False)
 
 Decode data based on key’s extension.
 
 * **Parameters:**
   * **key** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Key or filename with extension
   * **data** ([`bytes`](https://docs.python.org/3/builtins/stdtypes.html#bytes)) – Bytes to decode
+  * **allow_pickle** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Decode `.pkl` / `.pickle` with `pickle.loads` for this
+    call only, without the process-wide `enable_pickle_decoding()`. Same
+    trust requirement. `pickle_decoding()` does the same for a block.
 * **Return type:**
   [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)
 * **Returns:**
@@ -1046,7 +1050,8 @@ Decode data based on key’s extension.
 
 #### WARNING
 The decoder is chosen by the key’s extension alone. `.pkl` and
-`.pickle` have no decoder until `enable_pickle_decoding()` is called,
+`.pickle` have no decoder until `enable_pickle_decoding()` is called
+(or `allow_pickle=True` / `pickle_decoding()` is used),
 because `pickle.loads` can execute arbitrary code.
 
 ### Examples
@@ -1192,6 +1197,31 @@ List all registered extensions.
 >>> extensions = list_registered_extensions()
 >>> '.json' in extensions
 True
+```
+
+### config2py.codecs.pickle_decoding()
+
+Allow `.pkl` / `.pickle` decoding inside a `with` block only.
+
+Backed by a `ContextVar`: other threads are unaffected, which the process-wide
+[`enable_pickle_decoding()`](_autosummary/config2py.codecs.html.md#config2py.codecs.enable_pickle_decoding) does not give you. But every `decode_by_extension`
+call made in this context while the block is open is covered, including one made by
+a library you call, and any task or `asyncio.to_thread` call *started inside* the
+block inherits the permission (it copies the context) even after the block exits.
+Never `yield` or `await` inside the block. For the narrowest permission prefer
+`decode_by_extension(..., allow_pickle=True)`. Same trust requirement: only for
+bytes you produced yourself.
+
+```pycon
+>>> import pickle
+>>> blob = pickle.dumps({'a': 1})
+>>> with pickle_decoding():
+...     decode_by_extension('x.pkl', blob)
+{'a': 1}
+>>> decode_by_extension('x.pkl', blob)
+Traceback (most recent call last):
+  ...
+ValueError: No decoder registered for extension: '.pkl'...
 ```
 
 ### config2py.codecs.register_codec(extension, , encoder=None, decoder=None, overwrite=False, dependency=None)
@@ -4561,7 +4591,7 @@ POSIX only (`None` elsewhere); a missing folder is `None` too.
 
 # About this build
 
-This documentation was built on **2026-12-05 19:58 UTC** from commit <a href="https://github.com/i2mint/config2py/commit/c13f57e9566ceba8a5ec6d4a41d80f980e13d021"><code>c13f57e</code></a> on branch <code>master</code>, for **config2py 0.1.85** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-05 23:17 UTC** from commit <a href="https://github.com/i2mint/config2py/commit/4c6cd1a3bec90731ed6b61e35dabe596e92b4186"><code>4c6cd1a</code></a> on branch <code>master</code>, for **config2py 0.1.86** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4570,7 +4600,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                         |
 |---------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/config2py/commit/c13f57e9566ceba8a5ec6d4a41d80f980e13d021"><code>c13f57e9566ceba8a5ec6d4a41d80f980e13d021</code></a> |
+| Commit              | <a href="https://github.com/i2mint/config2py/commit/4c6cd1a3bec90731ed6b61e35dabe596e92b4186"><code>4c6cd1a3bec90731ed6b61e35dabe596e92b4186</code></a> |
 | Branch              | <code>master</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                    |
 | Working tree        | clean                                                                                                                                                   |
@@ -4581,9 +4611,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/config2py</code>                                                              |
-| Run          | <a href="https://github.com/i2mint/config2py/actions/runs/47562433529">47562433529</a>     |
+| Run          | <a href="https://github.com/i2mint/config2py/actions/runs/47581489234">47581489234</a>     |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>c13f57e9566ceba8a5ec6d4a41d80f980e13d021</code> (in the history of the built commit) |
+| Event commit | <code>4c6cd1a3bec90731ed6b61e35dabe596e92b4186</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4608,13 +4638,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/config2py/0.1.85/">0.1.85</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/config2py/0.1.86/">0.1.86</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/config2py && cd config2py
-git checkout c13f57e9566ceba8a5ec6d4a41d80f980e13d021
+git checkout 4c6cd1a3bec90731ed6b61e35dabe596e92b4186
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
