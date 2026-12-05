@@ -43,6 +43,8 @@ from configparser import ConfigParser
 from pathlib import Path
 
 __all__ = [
+    "enable_pickle_decoding",
+    "disable_pickle_decoding",
     # Core functions
     "decode_by_extension",
     "encode_by_extension",
@@ -389,19 +391,26 @@ def enable_pickle_decoding() -> None:
     yourself or otherwise fully trust (never bytes from a remote or shared store).
 
     >>> import pickle
-    >>> enable_pickle_decoding()
-    >>> decode_by_extension('x.pkl', pickle.dumps({'a': 1}))
+    >>> try:
+    ...     enable_pickle_decoding()
+    ...     decode_by_extension('x.pkl', pickle.dumps({'a': 1}))
+    ... finally:
+    ...     disable_pickle_decoding()
     {'a': 1}
-    >>> disable_pickle_decoding()
     """
     for ext in PICKLE_EXTENSIONS:
         register_codec(ext, decoder=pickle.loads, overwrite=True)
 
 
 def disable_pickle_decoding() -> None:
-    """Undo :func:`enable_pickle_decoding` (the default state)."""
+    """Undo :func:`enable_pickle_decoding` (the default state).
+
+    Only removes the plain ``pickle.loads`` decoder: a safer decoder you registered
+    yourself for ``.pkl``/``.pickle`` is left in place.
+    """
     for ext in PICKLE_EXTENSIONS:
-        EXTENSION_TO_DECODER.pop(ext, None)
+        if EXTENSION_TO_DECODER.get(ext) is pickle.loads:
+            del EXTENSION_TO_DECODER[ext]
 
 
 # Plain text

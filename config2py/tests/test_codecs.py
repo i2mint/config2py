@@ -65,11 +65,23 @@ class TestPickleCodec:
         yield
         codecs.disable_pickle_decoding()
 
-    @pytest.mark.parametrize("key", ["data.pkl", "data.pickle"])
+    @pytest.mark.parametrize("key", ["data.pkl", "data.pickle", "X.PKL", "a/b.Pickle"])
     def test_decoding_is_off_by_default_with_a_hint(self, key):
         encoded = codecs.encode_by_extension(key, {"key": "value"})
         with pytest.raises(ValueError, match="enable_pickle_decoding"):
             codecs.decode_by_extension(key, encoded)
+
+    def test_disable_restores_default_and_keeps_custom_decoder(self):
+        codecs.enable_pickle_decoding()
+        codecs.disable_pickle_decoding()
+        with pytest.raises(ValueError, match="enable_pickle_decoding"):
+            codecs.decode_by_extension("d.pkl", b"x")
+        codecs.register_codec(".pkl", decoder=lambda b: "safe", overwrite=True)
+        try:
+            codecs.disable_pickle_decoding()
+            assert codecs.decode_by_extension("d.pkl", b"x") == "safe"
+        finally:
+            codecs.EXTENSION_TO_DECODER.pop(".pkl", None)
 
     def test_pickle_roundtrip(self, pickle_decoding):
         """Test pickle encode -> decode roundtrip."""
