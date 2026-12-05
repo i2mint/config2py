@@ -83,6 +83,75 @@ class TestPickleCodec:
         finally:
             codecs.EXTENSION_TO_DECODER.pop(".pkl", None)
 
+    def test_allow_pickle_is_per_call(self):
+        blob = codecs.encode_by_extension("d.pkl", {"a": 1})
+        assert codecs.decode_by_extension("d.pkl", blob, allow_pickle=True) == {"a": 1}
+        with pytest.raises(ValueError, match="allow_pickle"):
+            codecs.decode_by_extension("d.pkl", blob)
+        assert ".pkl" not in codecs.EXTENSION_TO_DECODER  # the global is untouched
+
+    def test_pickle_decoding_scope_ends_and_is_per_thread(self):
+        import threading
+
+        blob = codecs.encode_by_extension("d.pkl", [1])
+        seen = []
+
+        def other_thread():
+            try:
+                codecs.decode_by_extension("d.pkl", blob)
+            except ValueError:
+                seen.append("refused")
+
+        with codecs.pickle_decoding():
+            assert codecs.decode_by_extension("d.pkl", blob) == [1]
+            t = threading.Thread(target=other_thread)
+            t.start()
+            t.join()
+        assert seen == ["refused"]  # the scope did not leak into another thread
+        with pytest.raises(ValueError):
+            codecs.decode_by_extension("d.pkl", blob)
+
+    def test_scope_is_inherited_by_tasks_started_inside_it(self):
+        import contextvars
+
+        blob = codecs.encode_by_extension("d.pkl", [1])
+        with codecs.pickle_decoding():
+            ctx = contextvars.copy_context()
+        assert ctx.run(codecs.decode_by_extension, "d.pkl", blob) == [1]  # documented
+        with pytest.raises(ValueError):
+            codecs.decode_by_extension("d.pkl", blob)
+
+    def test_nested_scopes_and_allow_pickle_must_be_true(self):
+        blob = codecs.encode_by_extension("d.pkl", [1])
+        with codecs.pickle_decoding():
+            with codecs.pickle_decoding():
+                pass
+            assert codecs.decode_by_extension("d.pkl", blob) == [1]
+        with pytest.raises(ValueError):
+            codecs.decode_by_extension("d.pkl", blob, allow_pickle="no")
+
+    def test_abandoned_generator_does_not_leave_decoding_on(self):
+        def gen():
+            with codecs.pickle_decoding():
+                yield
+
+        g = gen()
+        next(g)
+        g.close()  # same context here: reset works
+        with pytest.raises(ValueError):
+            codecs.decode_by_extension("d.pkl", b"x")
+
+    def test_scope_resets_after_an_exception(self):
+        with pytest.raises(RuntimeError):
+            with codecs.pickle_decoding():
+                raise RuntimeError
+        with pytest.raises(ValueError):
+            codecs.decode_by_extension("d.pkl", b"x")
+
+    def test_allow_pickle_does_not_widen_other_extensions(self):
+        with pytest.raises(ValueError):
+            codecs.decode_by_extension("d.nope", b"x", allow_pickle=True)
+
     def test_pickle_roundtrip(self, pickle_decoding):
         """Test pickle encode -> decode roundtrip."""
         data = {"list": [1, 2, 3], "tuple": (4, 5, 6), "set": {7, 8, 9}}
