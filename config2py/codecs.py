@@ -35,6 +35,8 @@ shared store). See https://github.com/i2mint/config2py/issues/29.
 """
 
 from typing import Callable, TypeVar, Any, Optional
+import contextlib
+import contextvars
 import json
 import pickle
 import csv
@@ -45,6 +47,7 @@ from pathlib import Path
 __all__ = [
     "enable_pickle_decoding",
     "disable_pickle_decoding",
+    "pickle_decoding",
     # Core functions
     "decode_by_extension",
     "encode_by_extension",
@@ -110,12 +113,15 @@ def get_extension(key: str) -> str:
     return suffix.lstrip(".").lower() if suffix else ""
 
 
-def decode_by_extension(key: str, data: bytes) -> Any:
+def decode_by_extension(key: str, data: bytes, *, allow_pickle: bool = False) -> Any:
     """Decode data based on key's extension.
 
     Args:
         key: Key or filename with extension
         data: Bytes to decode
+        allow_pickle: Decode ``.pkl`` / ``.pickle`` with ``pickle.loads`` for this
+            call only, without the process-wide ``enable_pickle_decoding()``. Same
+            trust requirement. ``pickle_decoding()`` does the same for a block.
 
     Returns:
         Decoded Python object
@@ -125,7 +131,8 @@ def decode_by_extension(key: str, data: bytes) -> Any:
 
     Warning:
         The decoder is chosen by the key's extension alone. ``.pkl`` and
-        ``.pickle`` have no decoder until ``enable_pickle_decoding()`` is called,
+        ``.pickle`` have no decoder until ``enable_pickle_decoding()`` is called
+        (or ``allow_pickle=True`` / ``pickle_decoding()`` is used),
         because ``pickle.loads`` can execute arbitrary code.
 
     Examples:
@@ -137,12 +144,18 @@ def decode_by_extension(key: str, data: bytes) -> Any:
     ext = get_extension(key)
     ext_with_dot = f".{ext}" if ext else ""
     decoder = EXTENSION_TO_DECODER.get(ext_with_dot)
+    if (
+        decoder is None
+        and ext_with_dot in PICKLE_EXTENSIONS
+        and (allow_pickle or _PICKLE_SCOPE.get())
+    ):
+        decoder = pickle.loads
     if decoder is None:
         available = ", ".join(sorted(EXTENSION_TO_DECODER.keys()))
         hint = (
             " Pickle decoding is off by default because pickle.loads can execute "
-            "arbitrary code; call config2py.codecs.enable_pickle_decoding() if you "
-            "trust this data."
+            "arbitrary code; pass allow_pickle=True, use pickle_decoding(), or call "
+            "config2py.codecs.enable_pickle_decoding() if you trust this data."
             if ext_with_dot in PICKLE_EXTENSIONS
             else ""
         )
@@ -400,6 +413,37 @@ def enable_pickle_decoding() -> None:
     """
     for ext in PICKLE_EXTENSIONS:
         register_codec(ext, decoder=pickle.loads, overwrite=True)
+
+
+_PICKLE_SCOPE: contextvars.ContextVar = contextvars.ContextVar(
+    "config2py_pickle_decoding", default=False
+)
+
+
+@contextlib.contextmanager
+def pickle_decoding():
+    """Allow ``.pkl`` / ``.pickle`` decoding inside a ``with`` block only.
+
+    Scoped to the current thread (or asyncio task), so one caller's choice does not
+    turn pickle decoding on for other libraries or threads, which the process-wide
+    :func:`enable_pickle_decoding` does. Same trust requirement: only for bytes you
+    produced yourself.
+
+    >>> import pickle
+    >>> blob = pickle.dumps({'a': 1})
+    >>> with pickle_decoding():
+    ...     decode_by_extension('x.pkl', blob)
+    {'a': 1}
+    >>> decode_by_extension('x.pkl', blob)
+    Traceback (most recent call last):
+      ...
+    ValueError: No decoder registered for extension: '.pkl'...
+    """
+    token = _PICKLE_SCOPE.set(True)
+    try:
+        yield
+    finally:
+        _PICKLE_SCOPE.reset(token)
 
 
 def disable_pickle_decoding() -> None:
