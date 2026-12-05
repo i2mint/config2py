@@ -1,36 +1,36 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-03T11:14:06Z",
+  "built_at": "2026-12-05T19:58:00Z",
   "package": {
     "name": "config2py",
-    "version": "0.1.84",
+    "version": "0.1.85",
     "display_name": "config2py",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "2745345612076a9315961549f8ac176cda97a1a9",
-    "short_commit": "2745345",
+    "commit": "c13f57e9566ceba8a5ec6d4a41d80f980e13d021",
+    "short_commit": "c13f57e",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/config2py",
-    "commit_url": "https://github.com/i2mint/config2py/commit/2745345612076a9315961549f8ac176cda97a1a9",
+    "commit_url": "https://github.com/i2mint/config2py/commit/c13f57e9566ceba8a5ec6d4a41d80f980e13d021",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/config2py",
-    "sha": "2745345612076a9315961549f8ac176cda97a1a9",
+    "sha": "c13f57e9566ceba8a5ec6d4a41d80f980e13d021",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "47093665220",
-    "run_url": "https://github.com/i2mint/config2py/actions/runs/47093665220",
+    "run_id": "47562433529",
+    "run_url": "https://github.com/i2mint/config2py/actions/runs/47562433529",
     "server_url": "https://github.com"
   },
   "tools": {
-    "epythet": "0.2.25",
+    "epythet": "0.2.26",
     "sphinx": "9.1.1",
     "docutils": "0.22.4",
     "python": "3.12.16"
@@ -56,15 +56,15 @@
   },
   "site": {
     "modules_documented": 9,
-    "objects_documented": 154
+    "objects_documented": 156
   },
   "pypi": {
     "checked": true,
-    "latest": "0.1.84",
+    "latest": "0.1.85",
     "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/config2py && cd config2py\ngit checkout 2745345612076a9315961549f8ac176cda97a1a9\npip install \"epythet==0.2.25\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/config2py && cd config2py\ngit checkout c13f57e9566ceba8a5ec6d4a41d80f980e13d021\npip install \"epythet==0.2.26\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
     "aligned": true,

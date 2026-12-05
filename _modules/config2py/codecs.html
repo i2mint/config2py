@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=b2d89a71"></script>
+    <script src="../../_static/documentation_options.js?v=16a01e68"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.84" />
+  <meta name="docsearch:version" content="0.1.85" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -742,11 +742,10 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">The module automatically registers codecs for standard formats (json, toml, ini, etc.)</span>
 <span class="sd">and conditionally registers codecs that require third-party libraries (yaml, json5, etc.).</span>
 
-<span class="sd">Security warning: the ``.pkl`` and ``.pickle`` extensions decode with</span>
-<span class="sd">``pickle.loads``, which can execute arbitrary code. Never call</span>
-<span class="sd">``decode_by_extension`` with those extensions on bytes you do not fully trust (for</span>
-<span class="sd">example, bytes fetched from a remote or shared store).</span>
-<span class="sd">See https://github.com/i2mint/config2py/issues/29.</span>
+<span class="sd">Security: ``.pkl`` and ``.pickle`` are encoded by default but NOT decoded, because</span>
+<span class="sd">``pickle.loads`` can execute arbitrary code. Call ``enable_pickle_decoding()`` to</span>
+<span class="sd">decode them, and only on bytes you fully trust (never bytes fetched from a remote or</span>
+<span class="sd">shared store). See https://github.com/i2mint/config2py/issues/29.</span>
 <span class="sd">"""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">TypeVar</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Optional</span>
@@ -758,6 +757,8 @@ window.runMermaid = runMermaid;</script>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="s2">"enable_pickle_decoding"</span><span class="p">,</span>
+    <span class="s2">"disable_pickle_decoding"</span><span class="p">,</span>
     <span class="c1"># Core functions</span>
     <span class="s2">"decode_by_extension"</span><span class="p">,</span>
     <span class="s2">"encode_by_extension"</span><span class="p">,</span>
@@ -843,8 +844,8 @@ window.runMermaid = runMermaid;</script>
 
 <span class="sd">    Warning:</span>
 <span class="sd">        The decoder is chosen by the key's extension alone. ``.pkl`` and</span>
-<span class="sd">        ``.pickle`` map to ``pickle.loads``, which can execute arbitrary code, so</span>
-<span class="sd">        never decode untrusted bytes under those extensions.</span>
+<span class="sd">        ``.pickle`` have no decoder until ``enable_pickle_decoding()`` is called,</span>
+<span class="sd">        because ``pickle.loads`` can execute arbitrary code.</span>
 
 <span class="sd">    Examples:</span>
 
@@ -857,9 +858,16 @@ window.runMermaid = runMermaid;</script>
     <span class="n">decoder</span> <span class="o">=</span> <span class="n">EXTENSION_TO_DECODER</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ext_with_dot</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">decoder</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
         <span class="n">available</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">EXTENSION_TO_DECODER</span><span class="o">.</span><span class="n">keys</span><span class="p">()))</span>
+        <span class="n">hint</span> <span class="o">=</span> <span class="p">(</span>
+            <span class="s2">" Pickle decoding is off by default because pickle.loads can execute "</span>
+            <span class="s2">"arbitrary code; call config2py.codecs.enable_pickle_decoding() if you "</span>
+            <span class="s2">"trust this data."</span>
+            <span class="k">if</span> <span class="n">ext_with_dot</span> <span class="ow">in</span> <span class="n">PICKLE_EXTENSIONS</span>
+            <span class="k">else</span> <span class="s2">""</span>
+        <span class="p">)</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
             <span class="sa">f</span><span class="s2">"No decoder registered for extension: '</span><span class="si">{</span><span class="n">ext_with_dot</span><span class="si">}</span><span class="s2">'. "</span>
-            <span class="sa">f</span><span class="s2">"Available: </span><span class="si">{</span><span class="n">available</span><span class="si">}</span><span class="s2">"</span>
+            <span class="sa">f</span><span class="s2">"Available: </span><span class="si">{</span><span class="n">available</span><span class="si">}</span><span class="s2">.</span><span class="si">{</span><span class="n">hint</span><span class="si">}</span><span class="s2">"</span>
         <span class="p">)</span>
     <span class="k">return</span> <span class="n">decoder</span><span class="p">(</span><span class="n">data</span><span class="p">)</span></div>
 
@@ -1108,15 +1116,49 @@ window.runMermaid = runMermaid;</script>
 <span class="p">)</span>
 
 <span class="c1"># Pickle - Python object serialization (not text-based, but useful)</span>
-<span class="c1"># SECURITY: ``pickle.loads`` executes arbitrary code embedded in the bytes it reads.</span>
-<span class="c1"># Only decode ``.pkl``/``.pickle`` data you produced yourself or otherwise fully</span>
-<span class="c1"># trust. Making this decoder opt-in is tracked in i2mint/config2py#29.</span>
-<span class="n">register_codec</span><span class="p">(</span>
-    <span class="s2">".pkl"</span><span class="p">,</span>
-    <span class="n">encoder</span><span class="o">=</span><span class="n">pickle</span><span class="o">.</span><span class="n">dumps</span><span class="p">,</span>
-    <span class="n">decoder</span><span class="o">=</span><span class="n">pickle</span><span class="o">.</span><span class="n">loads</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="n">register_codec</span><span class="p">(</span><span class="s2">".pickle"</span><span class="p">,</span> <span class="n">encoder</span><span class="o">=</span><span class="n">pickle</span><span class="o">.</span><span class="n">dumps</span><span class="p">,</span> <span class="n">decoder</span><span class="o">=</span><span class="n">pickle</span><span class="o">.</span><span class="n">loads</span><span class="p">)</span>
+<span class="c1"># SECURITY: ``pickle.loads`` executes arbitrary code embedded in the bytes it reads,</span>
+<span class="c1"># so only the encoder is registered by default; decoding is opt-in, through</span>
+<span class="c1"># ``enable_pickle_decoding()`` (i2mint/config2py#29).</span>
+<span class="n">PICKLE_EXTENSIONS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">".pkl"</span><span class="p">,</span> <span class="s2">".pickle"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">_ext</span> <span class="ow">in</span> <span class="n">PICKLE_EXTENSIONS</span><span class="p">:</span>
+    <span class="n">register_codec</span><span class="p">(</span><span class="n">_ext</span><span class="p">,</span> <span class="n">encoder</span><span class="o">=</span><span class="n">pickle</span><span class="o">.</span><span class="n">dumps</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="enable_pickle_decoding">
+<a class="viewcode-back" href="../../_autosummary/config2py.codecs.html#config2py.codecs.enable_pickle_decoding">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">enable_pickle_decoding</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Let ``decode_by_extension`` decode ``.pkl`` and ``.pickle`` with ``pickle.loads``.</span>
+
+<span class="sd">    Off by default because ``pickle.loads`` can execute arbitrary code: call this</span>
+<span class="sd">    only when every ``.pkl``/``.pickle`` byte string you decode is data you produced</span>
+<span class="sd">    yourself or otherwise fully trust (never bytes from a remote or shared store).</span>
+
+<span class="sd">    &gt;&gt;&gt; import pickle</span>
+<span class="sd">    &gt;&gt;&gt; try:</span>
+<span class="sd">    ...     enable_pickle_decoding()</span>
+<span class="sd">    ...     decode_by_extension('x.pkl', pickle.dumps({'a': 1}))</span>
+<span class="sd">    ... finally:</span>
+<span class="sd">    ...     disable_pickle_decoding()</span>
+<span class="sd">    {'a': 1}</span>
+<span class="sd">    """</span>
+    <span class="k">for</span> <span class="n">ext</span> <span class="ow">in</span> <span class="n">PICKLE_EXTENSIONS</span><span class="p">:</span>
+        <span class="n">register_codec</span><span class="p">(</span><span class="n">ext</span><span class="p">,</span> <span class="n">decoder</span><span class="o">=</span><span class="n">pickle</span><span class="o">.</span><span class="n">loads</span><span class="p">,</span> <span class="n">overwrite</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="disable_pickle_decoding">
+<a class="viewcode-back" href="../../_autosummary/config2py.codecs.html#config2py.codecs.disable_pickle_decoding">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">disable_pickle_decoding</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Undo :func:`enable_pickle_decoding` (the default state).</span>
+
+<span class="sd">    Only removes the plain ``pickle.loads`` decoder: a safer decoder you registered</span>
+<span class="sd">    yourself for ``.pkl``/``.pickle`` is left in place.</span>
+<span class="sd">    """</span>
+    <span class="k">for</span> <span class="n">ext</span> <span class="ow">in</span> <span class="n">PICKLE_EXTENSIONS</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">EXTENSION_TO_DECODER</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">ext</span><span class="p">)</span> <span class="ow">is</span> <span class="n">pickle</span><span class="o">.</span><span class="n">loads</span><span class="p">:</span>
+            <span class="k">del</span> <span class="n">EXTENSION_TO_DECODER</span><span class="p">[</span><span class="n">ext</span><span class="p">]</span></div>
+
+
 
 <span class="c1"># Plain text</span>
 <span class="n">register_codec</span><span class="p">(</span>

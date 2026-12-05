@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=b2d89a71"></script>
+    <script src="../_static/documentation_options.js?v=16a01e68"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.84" />
+  <meta name="docsearch:version" content="0.1.85" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -422,14 +422,19 @@ based on their file extensions. It includes codecs for bytes &lt;-&gt; JSON-frie
 </div>
 <p>The module automatically registers codecs for standard formats (json, toml, ini, etc.)
 and conditionally registers codecs that require third-party libraries (yaml, json5, etc.).</p>
-<p>Security warning: the <code class="docutils literal notranslate"><span class="pre">.pkl</span></code> and <code class="docutils literal notranslate"><span class="pre">.pickle</span></code> extensions decode with
-<code class="docutils literal notranslate"><span class="pre">pickle.loads</span></code>, which can execute arbitrary code. Never call
-<code class="docutils literal notranslate"><span class="pre">decode_by_extension</span></code> with those extensions on bytes you do not fully trust (for
-example, bytes fetched from a remote or shared store).
-See <a class="github reference external" href="https://github.com/i2mint/config2py/issues/29">i2mint/config2py#29</a>.</p>
+<p>Security: <code class="docutils literal notranslate"><span class="pre">.pkl</span></code> and <code class="docutils literal notranslate"><span class="pre">.pickle</span></code> are encoded by default but NOT decoded, because
+<code class="docutils literal notranslate"><span class="pre">pickle.loads</span></code> can execute arbitrary code. Call <code class="docutils literal notranslate"><span class="pre">enable_pickle_decoding()</span></code> to
+decode them, and only on bytes you fully trust (never bytes fetched from a remote or
+shared store). See <a class="github reference external" href="https://github.com/i2mint/config2py/issues/29">i2mint/config2py#29</a>.</p>
 <p class="rubric">Functions</p>
 <div class="pst-scrollable-table-container"><table class="autosummary longtable table">
 <tbody>
+<tr class="row-odd"><td><p><a class="reference internal" href="#config2py.codecs.enable_pickle_decoding" title="config2py.codecs.enable_pickle_decoding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">enable_pickle_decoding</span></code></a>()</p></td>
+<td><p>Let <code class="docutils literal notranslate"><span class="pre">decode_by_extension</span></code> decode <code class="docutils literal notranslate"><span class="pre">.pkl</span></code> and <code class="docutils literal notranslate"><span class="pre">.pickle</span></code> with <code class="docutils literal notranslate"><span class="pre">pickle.loads</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><a class="reference internal" href="#config2py.codecs.disable_pickle_decoding" title="config2py.codecs.disable_pickle_decoding"><code class="xref py py-obj docutils literal notranslate"><span class="pre">disable_pickle_decoding</span></code></a>()</p></td>
+<td><p>Undo <a class="reference internal" href="#config2py.codecs.enable_pickle_decoding" title="config2py.codecs.enable_pickle_decoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">enable_pickle_decoding()</span></code></a> (the default state).</p></td>
+</tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#config2py.codecs.decode_by_extension" title="config2py.codecs.decode_by_extension"><code class="xref py py-obj docutils literal notranslate"><span class="pre">decode_by_extension</span></code></a>(key, data)</p></td>
 <td><p>Decode data based on key's extension.</p></td>
 </tr>
@@ -484,8 +489,8 @@ See <a class="github reference external" href="https://github.com/i2mint/config2
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p>The decoder is chosen by the key’s extension alone. <code class="docutils literal notranslate"><span class="pre">.pkl</span></code> and
-<code class="docutils literal notranslate"><span class="pre">.pickle</span></code> map to <code class="docutils literal notranslate"><span class="pre">pickle.loads</span></code>, which can execute arbitrary code, so
-never decode untrusted bytes under those extensions.</p>
+<code class="docutils literal notranslate"><span class="pre">.pickle</span></code> have no decoder until <code class="docutils literal notranslate"><span class="pre">enable_pickle_decoding()</span></code> is called,
+because <code class="docutils literal notranslate"><span class="pre">pickle.loads</span></code> can execute arbitrary code.</p>
 </div>
 <p class="rubric">Examples</p>
 <div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">data</span> <span class="o">=</span> <span class="sa">b</span><span class="s1">'{"key": "value"}'</span>
@@ -493,6 +498,42 @@ never decode untrusted bytes under those extensions.</p>
 <span class="go">{'key': 'value'}</span>
 </pre></div>
 </div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="config2py.codecs.disable_pickle_decoding">
+<span class="sig-prename descclassname"><span class="pre">config2py.codecs.</span></span><span class="sig-name descname"><span class="pre">disable_pickle_decoding</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/config2py/codecs.html#disable_pickle_decoding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#config2py.codecs.disable_pickle_decoding" title="Link to this definition">#</a></dt>
+<dd><p>Undo <a class="reference internal" href="#config2py.codecs.enable_pickle_decoding" title="config2py.codecs.enable_pickle_decoding"><code class="xref py py-func docutils literal notranslate"><span class="pre">enable_pickle_decoding()</span></code></a> (the default state).</p>
+<p>Only removes the plain <code class="docutils literal notranslate"><span class="pre">pickle.loads</span></code> decoder: a safer decoder you registered
+yourself for <code class="docutils literal notranslate"><span class="pre">.pkl</span></code>/<code class="docutils literal notranslate"><span class="pre">.pickle</span></code> is left in place.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="config2py.codecs.enable_pickle_decoding">
+<span class="sig-prename descclassname"><span class="pre">config2py.codecs.</span></span><span class="sig-name descname"><span class="pre">enable_pickle_decoding</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/config2py/codecs.html#enable_pickle_decoding"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#config2py.codecs.enable_pickle_decoding" title="Link to this definition">#</a></dt>
+<dd><p>Let <code class="docutils literal notranslate"><span class="pre">decode_by_extension</span></code> decode <code class="docutils literal notranslate"><span class="pre">.pkl</span></code> and <code class="docutils literal notranslate"><span class="pre">.pickle</span></code> with <code class="docutils literal notranslate"><span class="pre">pickle.loads</span></code>.</p>
+<p>Off by default because <code class="docutils literal notranslate"><span class="pre">pickle.loads</span></code> can execute arbitrary code: call this
+only when every <code class="docutils literal notranslate"><span class="pre">.pkl</span></code>/<code class="docutils literal notranslate"><span class="pre">.pickle</span></code> byte string you decode is data you produced
+yourself or otherwise fully trust (never bytes from a remote or shared store).</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">pickle</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="k">try</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">enable_pickle_decoding</span><span class="p">()</span>
+<span class="gp">... </span>    <span class="n">decode_by_extension</span><span class="p">(</span><span class="s1">'x.pkl'</span><span class="p">,</span> <span class="n">pickle</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s1">'a'</span><span class="p">:</span> <span class="mi">1</span><span class="p">}))</span>
+<span class="gp">... </span><span class="k">finally</span><span class="p">:</span>
+<span class="gp">... </span>    <span class="n">disable_pickle_decoding</span><span class="p">()</span>
+<span class="go">{'a': 1}</span>
+</pre></div>
+</div>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span></p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py function">
@@ -748,6 +789,8 @@ never decode untrusted bytes under those extensions.</p>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.codecs.decode_by_extension"><code class="docutils literal notranslate"><span class="pre">decode_by_extension()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.codecs.disable_pickle_decoding"><code class="docutils literal notranslate"><span class="pre">disable_pickle_decoding()</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.codecs.enable_pickle_decoding"><code class="docutils literal notranslate"><span class="pre">enable_pickle_decoding()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.codecs.encode_by_extension"><code class="docutils literal notranslate"><span class="pre">encode_by_extension()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.codecs.get_codec_info"><code class="docutils literal notranslate"><span class="pre">get_codec_info()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.codecs.get_extension"><code class="docutils literal notranslate"><span class="pre">get_extension()</span></code></a></li>

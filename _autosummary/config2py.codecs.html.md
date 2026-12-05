@@ -32,24 +32,25 @@ based on their file extensions. It includes codecs for bytes <-> JSON-friendly P
 The module automatically registers codecs for standard formats (json, toml, ini, etc.)
 and conditionally registers codecs that require third-party libraries (yaml, json5, etc.).
 
-Security warning: the `.pkl` and `.pickle` extensions decode with
-`pickle.loads`, which can execute arbitrary code. Never call
-`decode_by_extension` with those extensions on bytes you do not fully trust (for
-example, bytes fetched from a remote or shared store).
-See [https://github.com/i2mint/config2py/issues/29](https://github.com/i2mint/config2py/issues/29).
+Security: `.pkl` and `.pickle` are encoded by default but NOT decoded, because
+`pickle.loads` can execute arbitrary code. Call `enable_pickle_decoding()` to
+decode them, and only on bytes you fully trust (never bytes fetched from a remote or
+shared store). See [https://github.com/i2mint/config2py/issues/29](https://github.com/i2mint/config2py/issues/29).
 
 ### Functions
 
-| [`decode_by_extension`](#config2py.codecs.decode_by_extension)(key, data)                | Decode data based on key's extension.                |
-|------------------------------------------------------------------------------------------------|------------------------------------------------------|
-| [`encode_by_extension`](#config2py.codecs.encode_by_extension)(key, obj)                 | Encode object based on key's extension.              |
-| [`get_extension`](#config2py.codecs.get_extension)(key)                            | Extract extension from a key (filename, path, etc.). |
-| [`register_codec`](#config2py.codecs.register_codec)(extension, \*[, encoder, ...]) | Register encoder and/or decoder for an extension.    |
-| [`register_decoder`](#config2py.codecs.register_decoder)(extension, \*[, overwrite])  | Decorator to register a decoder function.            |
-| [`register_encoder`](#config2py.codecs.register_encoder)(extension, \*[, overwrite])  | Decorator to register an encoder function.           |
-| [`list_registered_extensions`](#config2py.codecs.list_registered_extensions)()                  | List all registered extensions.                      |
-| [`is_extension_registered`](#config2py.codecs.is_extension_registered)(extension)            | Check if an extension has any codec registered.      |
-| [`get_codec_info`](#config2py.codecs.get_codec_info)(extension)                     | Get information about a registered codec.            |
+| [`enable_pickle_decoding`](#config2py.codecs.enable_pickle_decoding)()                      | Let `decode_by_extension` decode `.pkl` and `.pickle` with `pickle.loads`.                          |
+|------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
+| [`disable_pickle_decoding`](#config2py.codecs.disable_pickle_decoding)()                     | Undo [`enable_pickle_decoding()`](#config2py.codecs.enable_pickle_decoding) (the default state). |
+| [`decode_by_extension`](#config2py.codecs.decode_by_extension)(key, data)                | Decode data based on key's extension.                                                               |
+| [`encode_by_extension`](#config2py.codecs.encode_by_extension)(key, obj)                 | Encode object based on key's extension.                                                             |
+| [`get_extension`](#config2py.codecs.get_extension)(key)                            | Extract extension from a key (filename, path, etc.).                                                |
+| [`register_codec`](#config2py.codecs.register_codec)(extension, \*[, encoder, ...]) | Register encoder and/or decoder for an extension.                                                   |
+| [`register_decoder`](#config2py.codecs.register_decoder)(extension, \*[, overwrite])  | Decorator to register a decoder function.                                                           |
+| [`register_encoder`](#config2py.codecs.register_encoder)(extension, \*[, overwrite])  | Decorator to register an encoder function.                                                          |
+| [`list_registered_extensions`](#config2py.codecs.list_registered_extensions)()                  | List all registered extensions.                                                                     |
+| [`is_extension_registered`](#config2py.codecs.is_extension_registered)(extension)            | Check if an extension has any codec registered.                                                     |
+| [`get_codec_info`](#config2py.codecs.get_codec_info)(extension)                     | Get information about a registered codec.                                                           |
 
 ### config2py.codecs.decode_by_extension(key, data)
 
@@ -67,8 +68,8 @@ Decode data based on key’s extension.
 
 #### WARNING
 The decoder is chosen by the key’s extension alone. `.pkl` and
-`.pickle` map to `pickle.loads`, which can execute arbitrary code, so
-never decode untrusted bytes under those extensions.
+`.pickle` have no decoder until `enable_pickle_decoding()` is called,
+because `pickle.loads` can execute arbitrary code.
 
 ### Examples
 
@@ -77,6 +78,37 @@ never decode untrusted bytes under those extensions.
 >>> decode_by_extension('config.json', data)
 {'key': 'value'}
 ```
+
+### config2py.codecs.disable_pickle_decoding()
+
+Undo [`enable_pickle_decoding()`](#config2py.codecs.enable_pickle_decoding) (the default state).
+
+Only removes the plain `pickle.loads` decoder: a safer decoder you registered
+yourself for `.pkl`/`.pickle` is left in place.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### config2py.codecs.enable_pickle_decoding()
+
+Let `decode_by_extension` decode `.pkl` and `.pickle` with `pickle.loads`.
+
+Off by default because `pickle.loads` can execute arbitrary code: call this
+only when every `.pkl`/`.pickle` byte string you decode is data you produced
+yourself or otherwise fully trust (never bytes from a remote or shared store).
+
+```pycon
+>>> import pickle
+>>> try:
+...     enable_pickle_decoding()
+...     decode_by_extension('x.pkl', pickle.dumps({'a': 1}))
+... finally:
+...     disable_pickle_decoding()
+{'a': 1}
+```
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
 ### config2py.codecs.encode_by_extension(key, obj)
 
