@@ -147,7 +147,7 @@ def decode_by_extension(key: str, data: bytes, *, allow_pickle: bool = False) ->
     if (
         decoder is None
         and ext_with_dot in PICKLE_EXTENSIONS
-        and (allow_pickle or _PICKLE_SCOPE.get())
+        and (allow_pickle is True or _PICKLE_SCOPE.get())
     ):
         decoder = pickle.loads
     if decoder is None:
@@ -424,10 +424,14 @@ _PICKLE_SCOPE: contextvars.ContextVar = contextvars.ContextVar(
 def pickle_decoding():
     """Allow ``.pkl`` / ``.pickle`` decoding inside a ``with`` block only.
 
-    Scoped to the current thread (or asyncio task), so one caller's choice does not
-    turn pickle decoding on for other libraries or threads, which the process-wide
-    :func:`enable_pickle_decoding` does. Same trust requirement: only for bytes you
-    produced yourself.
+    Backed by a ``ContextVar``: other threads are unaffected, which the process-wide
+    :func:`enable_pickle_decoding` does not give you. But every ``decode_by_extension``
+    call made in this context while the block is open is covered, including one made by
+    a library you call, and any task or ``asyncio.to_thread`` call *started inside* the
+    block inherits the permission (it copies the context) even after the block exits.
+    Never ``yield`` or ``await`` inside the block. For the narrowest permission prefer
+    ``decode_by_extension(..., allow_pickle=True)``. Same trust requirement: only for
+    bytes you produced yourself.
 
     >>> import pickle
     >>> blob = pickle.dumps({'a': 1})
@@ -443,7 +447,10 @@ def pickle_decoding():
     try:
         yield
     finally:
-        _PICKLE_SCOPE.reset(token)
+        try:
+            _PICKLE_SCOPE.reset(token)
+        except ValueError:  # closed in another context (an abandoned generator)
+            _PICKLE_SCOPE.set(False)
 
 
 def disable_pickle_decoding() -> None:

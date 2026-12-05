@@ -111,6 +111,36 @@ class TestPickleCodec:
         with pytest.raises(ValueError):
             codecs.decode_by_extension("d.pkl", blob)
 
+    def test_scope_is_inherited_by_tasks_started_inside_it(self):
+        import contextvars
+
+        blob = codecs.encode_by_extension("d.pkl", [1])
+        with codecs.pickle_decoding():
+            ctx = contextvars.copy_context()
+        assert ctx.run(codecs.decode_by_extension, "d.pkl", blob) == [1]  # documented
+        with pytest.raises(ValueError):
+            codecs.decode_by_extension("d.pkl", blob)
+
+    def test_nested_scopes_and_allow_pickle_must_be_true(self):
+        blob = codecs.encode_by_extension("d.pkl", [1])
+        with codecs.pickle_decoding():
+            with codecs.pickle_decoding():
+                pass
+            assert codecs.decode_by_extension("d.pkl", blob) == [1]
+        with pytest.raises(ValueError):
+            codecs.decode_by_extension("d.pkl", blob, allow_pickle="no")
+
+    def test_abandoned_generator_does_not_leave_decoding_on(self):
+        def gen():
+            with codecs.pickle_decoding():
+                yield
+
+        g = gen()
+        next(g)
+        g.close()  # same context here: reset works
+        with pytest.raises(ValueError):
+            codecs.decode_by_extension("d.pkl", b"x")
+
     def test_scope_resets_after_an_exception(self):
         with pytest.raises(RuntimeError):
             with codecs.pickle_decoding():
