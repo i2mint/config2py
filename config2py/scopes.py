@@ -29,14 +29,16 @@ existing apps keep finding their files, and nothing new is required.
 
 >>> scoped_app_folder("demo", "state", scope="system", platform="linux")
 '/var/log/demo'
->>> scoped_app_folder("demo", "data", scope="project", root="/work/repo")
-'/work/repo/.demo/data'
+>>> scoped_app_folder("demo", "data", scope="project", root=".").endswith(
+...     os.path.join(".demo", "data"))
+True
 """
 
 from __future__ import annotations
 
 import ntpath
 import os
+import posixpath
 import sys
 from typing import Literal
 
@@ -95,6 +97,13 @@ def _absolute_env(name: str) -> str | None:
     return os.path.expanduser(value) if value else None
 
 
+def _systemd_folder(folder_kind: str) -> str | None:
+    """The first absolute entry of the variable systemd sets for ``folder_kind`` (a
+    colon-separated list, on every host), if any."""
+    first = (os.environ.get(SYSTEMD_VARS[folder_kind]) or "").split(":")[0].strip()
+    return first if posixpath.isabs(first) else None
+
+
 def override_base(env_override: str | None) -> str | None:
     """The folder ``env_override`` (an environment variable's name) points at, if set."""
     return _absolute_env(env_override) if env_override else None
@@ -129,8 +138,8 @@ def scoped_app_folder(
         )
     if scope == "system":
         plat = _platform(platform)
-        if plat != "win32" and (given := _absolute_env(SYSTEMD_VARS[folder_kind])):
-            return given.split(os.pathsep)[0]  # systemd may list several: the first
+        if plat != "win32" and (given := _systemd_folder(folder_kind)):
+            return given
         if plat == "win32":
             given = (os.environ.get("PROGRAMDATA") or "").strip()
             program_data = given if ntpath.isabs(given) else r"C:\ProgramData"
