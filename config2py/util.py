@@ -1382,6 +1382,16 @@ class AppData:
             ``_seed_data`` directory.  Defaults to *app_name*.
         seed_data_dir: Name of the seed-data sub-package inside the
             Python package (default ``"_seed_data"``).
+        scope: Where the folders go, by deployment shape (see
+            :mod:`config2py.scopes`): ``"user"`` (the default, unchanged), ``"system"``
+            (a daemon: ``/etc``, ``/var/lib``, ``/var/log``...), or ``"project"``
+            (inside ``root``, as ``.<app>/<kind>``).
+        root: The project folder, for ``scope="project"``.
+        env_override: The name of an environment variable holding an absolute path
+            that, when set, puts every kind under it (``<path>/<kind>``), whatever
+            the scope (a systemd unit can set it).
+        native: Put the per-user folders where the platform's own conventions say
+            (needs the optional ``platformdirs``), instead of config2py's XDG layout.
 
     Example:
 
@@ -1396,16 +1406,47 @@ class AppData:
         *,
         package_name: Optional[str] = None,
         seed_data_dir: str = "_seed_data",
+        scope: str = "user",
+        root: Optional[Union[str, os.PathLike]] = None,
+        env_override: Optional[str] = None,
+        native: bool = False,
     ) -> None:
         """See the class docstring for each parameter."""
         self.app_name = app_name
         self.package_name = package_name or app_name
         self.seed_data_dir = seed_data_dir
+        self.scope, self.root = scope, root
+        self.env_override, self.native = env_override, native
+        if self._is_scoped:
+            from config2py.scopes import scoped_app_folder
+
+            # fail now, not at the first folder access
+            scoped_app_folder(app_name, scope=scope, root=root, native=False)
+
+    @property
+    def _is_scoped(self) -> bool:
+        """Whether folders are routed by ``scope`` & co (else: the unchanged default)."""
+        return (self.scope, self.env_override, self.native) != ("user", None, False)
 
     # -- folder helpers ---------------------------------------------------
 
     def app_folder(self, *, folder_kind: str = "data") -> Path:
         """Return the app directory for *folder_kind*, creating it if needed."""
+        if self._is_scoped:
+            from config2py.scopes import scoped_app_folder
+
+            folder = Path(
+                scoped_app_folder(
+                    self.app_name,
+                    folder_kind,
+                    scope=self.scope,
+                    root=self.root,
+                    env_override=self.env_override,
+                    native=self.native,
+                )
+            )
+            secure_makedirs(folder)
+            return folder
         return Path(
             get_app_folder(
                 self.app_name,

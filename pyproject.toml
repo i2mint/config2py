@@ -45,6 +45,8 @@ Issues = "https://github.com/i2mint/config2py/issues"
 [project.optional-dependencies]
 dev = ["pytest>=7.0", "pytest-cov>=4.0", "ruff>=0.1.0"]
 docs = ["sphinx>=6.0", "sphinx-rtd-theme>=1.0"]
+# per-user folders where the platform's own conventions say (AppData(..., native=True))
+native = ["platformdirs>=4"]
 # Codec extras - optional dependencies for various config formats
 yaml = ["pyyaml>=6.0"]
 toml = ["tomli>=2.0.0; python_version < '3.11'", "tomli-w>=1.0.0"]
