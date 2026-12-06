@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=21589402"></script>
+    <script src="../_static/documentation_options.js?v=8520101b"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.86" />
+  <meta name="docsearch:version" content="0.1.87" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -328,6 +328,7 @@
 <li class="toctree-l2"><a class="reference internal" href="config2py.secret_text.html">config2py.secret_text</a></li>
 <li class="toctree-l2"><a class="reference internal" href="config2py.sync_store.html">config2py.sync_store</a></li>
 <li class="toctree-l2"><a class="reference internal" href="config2py.codecs.html">config2py.codecs</a></li>
+<li class="toctree-l2"><a class="reference internal" href="config2py.scopes.html">config2py.scopes</a></li>
 </ul>
 </details></li>
 </ul>
@@ -509,7 +510,7 @@
 </div>
 <dl class="py class">
 <dt class="sig sig-object py" id="config2py.AppData">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">config2py.</span></span><span class="sig-name descname"><span class="pre">AppData</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">app_name</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">package_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed_data_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'_seed_data'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/config2py/util.html#AppData"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#config2py.AppData" title="Link to this definition">#</a></dt>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">config2py.</span></span><span class="sig-name descname"><span class="pre">AppData</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">app_name</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">package_name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed_data_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'_seed_data'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scope</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'user'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">root</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">env_override</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">native</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/config2py/util.html#AppData"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#config2py.AppData" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#object" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></a></p>
 <p>Per-user data directory facade for a Python application.</p>
 <p>Binds an application name (and optional Python package name) once and
@@ -533,6 +534,16 @@ XDG root (e.g. <code class="docutils literal notranslate"><span class="pre">&quo
 <code class="docutils literal notranslate"><span class="pre">_seed_data</span></code> directory.  Defaults to <em>app_name</em>.</p></li>
 <li><p><strong>seed_data_dir</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Name of the seed-data sub-package inside the
 Python package (default <code class="docutils literal notranslate"><span class="pre">&quot;_seed_data&quot;</span></code>).</p></li>
+<li><p><strong>scope</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – Where the folders go, by deployment shape (see
+<a class="reference internal" href="config2py.scopes.html#module-config2py.scopes" title="config2py.scopes"><code class="xref py py-mod docutils literal notranslate"><span class="pre">config2py.scopes</span></code></a>): <code class="docutils literal notranslate"><span class="pre">&quot;user&quot;</span></code> (the default, unchanged), <code class="docutils literal notranslate"><span class="pre">&quot;system&quot;</span></code>
+(a daemon: <code class="docutils literal notranslate"><span class="pre">/etc</span></code>, <code class="docutils literal notranslate"><span class="pre">/var/lib</span></code>, <code class="docutils literal notranslate"><span class="pre">/var/log</span></code>…), or <code class="docutils literal notranslate"><span class="pre">&quot;project&quot;</span></code>
+(inside <code class="docutils literal notranslate"><span class="pre">root</span></code>, as <code class="docutils literal notranslate"><span class="pre">.&lt;app&gt;/&lt;kind&gt;</span></code>).</p></li>
+<li><p><strong>root</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Union" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Union</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/os.html#os.PathLike" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">PathLike</span></code></a>, <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span>]</span>) – The project folder, for <code class="docutils literal notranslate"><span class="pre">scope=&quot;project&quot;</span></code>.</p></li>
+<li><p><strong>env_override</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – The name of an environment variable holding an absolute path
+that, when set, puts every kind under it (<code class="docutils literal notranslate"><span class="pre">&lt;path&gt;/&lt;kind&gt;</span></code>), whatever
+the scope (a systemd unit can set it).</p></li>
+<li><p><strong>native</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a></span>) – Put the per-user folders where the platform’s own conventions say
+(needs the optional <code class="docutils literal notranslate"><span class="pre">platformdirs</span></code>), instead of config2py’s XDG layout.</p></li>
 </ul>
 </dd>
 </dl>
@@ -1815,6 +1826,9 @@ places), <code class="docutils literal notranslate"><span class="pre">save_to</s
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="config2py.codecs.html#module-config2py.codecs" title="config2py.codecs"><code class="xref py py-obj docutils literal notranslate"><span class="pre">codecs</span></code></a></p></td>
 <td><p>Extension-based codec registries for configuration file parsing.</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="config2py.scopes.html#module-config2py.scopes" title="config2py.scopes"><code class="xref py py-obj docutils literal notranslate"><span class="pre">scopes</span></code></a></p></td>
+<td><p>Where an app's folders go, by deployment shape.</p></td>
 </tr>
 </tbody>
 </table>

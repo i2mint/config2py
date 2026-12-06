@@ -1,0 +1,21 @@
+config2py.scopes
+================
+
+.. automodule:: config2py.scopes
+
+   
+   .. rubric:: Module Attributes
+
+   .. autosummary::
+   
+      SYSTEMD_VARS
+      SYSTEM_FOLDERS
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+   
+      ensure_folder
+      override_base
+      scoped_app_folder
+   

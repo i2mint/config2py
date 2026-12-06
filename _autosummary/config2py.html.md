@@ -46,7 +46,7 @@ Tools to read and write configurations from various sources and formats
 | [`MissingConfigFileWarning`](#config2py.MissingConfigFileWarning)    | A path given as a config source is not an existing, readable file (it is missing, a folder, or unreadable), so it was read as empty (see [https://github.com/i2mint/config2py/issues/27](https://github.com/i2mint/config2py/issues/27) and /43).                                          |
 | [`SymlinkFollowedWarning`](#config2py.SymlinkFollowedWarning)      | A write went through a symlink because `follow_symlinks` was left at its default.                                                                                                                                                                                                          |
 
-### *class* config2py.AppData(app_name, , package_name=None, seed_data_dir='_seed_data')
+### *class* config2py.AppData(app_name, , package_name=None, seed_data_dir='_seed_data', scope='user', root=None, env_override=None, native=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -72,6 +72,16 @@ Seed files are read via `importlib.resources` from
     `_seed_data` directory.  Defaults to *app_name*.
   * **seed_data_dir** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Name of the seed-data sub-package inside the
     Python package (default `"_seed_data"`).
+  * **scope** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Where the folders go, by deployment shape (see
+    [`config2py.scopes`](config2py.scopes.html.md#module-config2py.scopes)): `"user"` (the default, unchanged), `"system"`
+    (a daemon: `/etc`, `/var/lib`, `/var/log`…), or `"project"`
+    (inside `root`, as `.<app>/<kind>`).
+  * **root** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`PathLike`](https://docs.python.org/3/library/os.html#os.PathLike), [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – The project folder, for `scope="project"`.
+  * **env_override** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – The name of an environment variable holding an absolute path
+    that, when set, puts every kind under it (`<path>/<kind>`), whatever
+    the scope (a systemd unit can set it).
+  * **native** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Put the per-user folders where the platform’s own conventions say
+    (needs the optional `platformdirs`), instead of config2py’s XDG layout.
 
 ### Example
 
@@ -1264,3 +1274,4 @@ places), `save_to` can be a `(key, value)` function instead:
 | [`secret_text`](config2py.secret_text.html.md#module-config2py.secret_text)         | Value-level detection of credentials in free text.               |
 | [`sync_store`](config2py.sync_store.html.md#module-config2py.sync_store)           | Synchronized key-value stores with automatic persistence.        |
 | [`codecs`](config2py.codecs.html.md#module-config2py.codecs)                   | Extension-based codec registries for configuration file parsing. |
+| [`scopes`](config2py.scopes.html.md#module-config2py.scopes)                   | Where an app's folders go, by deployment shape.                  |

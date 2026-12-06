@@ -1,4 +1,4 @@
-> built 2026-12-05 23:17 UTC from 4c6cd1a (master) · config2py 0.1.86. Details: build_info.json
+> built 2026-12-06 05:27 UTC from b0a45af (master) · config2py 0.1.87. Details: build_info.json
 
 # index.html.md
 
@@ -349,6 +349,23 @@ assert database == {"key": "value"}
 * `get_app_data_folder`: Specialized version of `get_app_folder` for application data.
 * `get_configs_local_store`: Get a local store (mapping interface of local files) of configs for a given app or package name
 * `configs`: A default store instance for configs, defaulting to a local store under a default configuration local directory.
+
+## Where do the folders go? `AppData` scopes, and when to use `platformdirs` directly
+
+`AppData("myapp")` puts a per-user app’s folders where config2py always has (XDG on Linux and macOS, `%APPDATA%` and `%LOCALAPPDATA%` on Windows; **state** is its own kind, apart from **data**). Other deployment shapes route with one keyword:
+
+<!-- no-test -->
+```python
+AppData("myapp")                                  # per-user (the default, unchanged)
+AppData("myapp", scope="system")                  # a daemon: /etc/myapp, /var/lib/myapp, /var/log/myapp ...
+AppData("myapp", scope="project", root=repo_dir)  # inside a repo: <repo>/.myapp/<kind> (one folder to gitignore)
+AppData("myapp", env_override="MYAPP_DIR")        # a variable (e.g. in a systemd unit) puts every kind under <MYAPP_DIR>/<kind>
+AppData("myapp", native=True)                     # per-user, where the platform says (needs the `native` extra, i.e. platformdirs)
+```
+
+The table of locations is in `config2py.scopes`; `scoped_app_folder` answers without creating anything. Choices recorded: the per-user default stays as is (macOS keeps XDG, so existing apps keep finding their files) and `platformdirs` is opt-in (`native=True`), not a new dependency.
+
+**`AppData` or `platformdirs`?** If all you need is three paths, `platformdirs` alone is enough: `PlatformDirs("myapp").user_config_dir` and friends, one small dependency, and nothing here to learn. Reach for `AppData` when you also want the rest of it: seeding editable resources and config from your package’s data on first access, artifact folders by kind, the `CONFIG2PY_*_DIR` overrides, folders created with private modes, and the scopes above.
 
 ## Hardening defaults are changing
 
@@ -1448,7 +1465,7 @@ Tools to read and write configurations from various sources and formats
 | [`MissingConfigFileWarning`](_autosummary/config2py.html.md#config2py.MissingConfigFileWarning)    | A path given as a config source is not an existing, readable file (it is missing, a folder, or unreadable), so it was read as empty (see [https://github.com/i2mint/config2py/issues/27](https://github.com/i2mint/config2py/issues/27) and /43).                                          |
 | [`SymlinkFollowedWarning`](_autosummary/config2py.html.md#config2py.SymlinkFollowedWarning)      | A write went through a symlink because `follow_symlinks` was left at its default.                                                                                                                                                                                                          |
 
-### *class* config2py.AppData(app_name, , package_name=None, seed_data_dir='_seed_data')
+### *class* config2py.AppData(app_name, , package_name=None, seed_data_dir='_seed_data', scope='user', root=None, env_override=None, native=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -1474,6 +1491,16 @@ Seed files are read via `importlib.resources` from
     `_seed_data` directory.  Defaults to *app_name*.
   * **seed_data_dir** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Name of the seed-data sub-package inside the
     Python package (default `"_seed_data"`).
+  * **scope** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Where the folders go, by deployment shape (see
+    [`config2py.scopes`](_autosummary/config2py.scopes.html.md#module-config2py.scopes)): `"user"` (the default, unchanged), `"system"`
+    (a daemon: `/etc`, `/var/lib`, `/var/log`…), or `"project"`
+    (inside `root`, as `.<app>/<kind>`).
+  * **root** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`PathLike`](https://docs.python.org/3/library/os.html#os.PathLike), [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – The project folder, for `scope="project"`.
+  * **env_override** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – The name of an environment variable holding an absolute path
+    that, when set, puts every kind under it (`<path>/<kind>`), whatever
+    the scope (a systemd unit can set it).
+  * **native** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Put the per-user folders where the platform’s own conventions say
+    (needs the optional `platformdirs`), instead of config2py’s XDG layout.
 
 ### Example
 
@@ -2666,6 +2693,7 @@ places), `save_to` can be a `(key, value)` function instead:
 | [`secret_text`](_autosummary/config2py.secret_text.html.md#module-config2py.secret_text)         | Value-level detection of credentials in free text.               |
 | [`sync_store`](_autosummary/config2py.sync_store.html.md#module-config2py.sync_store)           | Synchronized key-value stores with automatic persistence.        |
 | [`codecs`](_autosummary/config2py.codecs.html.md#module-config2py.codecs)                   | Extension-based codec registries for configuration file parsing. |
+| [`scopes`](_autosummary/config2py.scopes.html.md#module-config2py.scopes)                   | Where an app's folders go, by deployment shape.                  |
 
 
 # _autosummary/config2py.s_configparser.html.md
@@ -3015,6 +3043,96 @@ so I prefer open code.
 
 * **Return type:**
   [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)
+
+
+# _autosummary/config2py.scopes.html.md
+
+# config2py.scopes
+
+Where an app’s folders go, by deployment shape.
+
+`config2py.util.get_app_folder` answers for one shape: a per-user app (XDG on
+Linux and macOS, `%APPDATA%` and friends on Windows). A package can also ship as a
+**system daemon**, whose folders belong to the system rather than to whoever runs it,
+or live inside a **project** (a repo), or be told where to go by its caller. This
+module routes by that *scope*, and `AppData(..., scope=...)` uses it:
+
+On macOS the system scope is under `/Library` and on Windows under `%PROGRAMDATA%`;
+other platforms have no system layout here (`NotImplementedError`). Under systemd,
+the variables it sets for a service (`$CONFIGURATION_DIRECTORY`, `$STATE_DIRECTORY`
+for data, `$LOGS_DIRECTORY` for state, `$CACHE_DIRECTORY`, `$RUNTIME_DIRECTORY`)
+are honoured first, so a unit’s `StateDirectory=` and friends decide. An `env_override` (the name of an environment variable holding an absolute path, e.g.
+set by a systemd unit) beats every scope: the kinds are then `<that path>/<kind>`.
+
+`native=True` asks [platformdirs](https://pypi.org/project/platformdirs/) for the
+*user* folders instead, which puts them where the platform’s own conventions say
+(`~/Library/Application Support` on macOS). It is opt-in and platformdirs is an
+optional dependency (the `native` extra): the default layout is unchanged, so
+existing apps keep finding their files, and nothing new is required.
+
+```pycon
+>>> scoped_app_folder("demo", "state", scope="system", platform="linux")
+'/var/log/demo'
+>>> scoped_app_folder("demo", "data", scope="project", root=".").endswith(
+...     os.path.join(".demo", "data"))
+True
+```
+
+### Module Attributes
+
+| [`SYSTEMD_VARS`](_autosummary/config2py.scopes.html.md#config2py.scopes.SYSTEMD_VARS)   | The variables systemd sets from `ConfigurationDirectory=`, `StateDirectory=`...   |
+|-----------------------------------------------------------------|-----------------------------------------------------------------------------------|
+| [`SYSTEM_FOLDERS`](_autosummary/config2py.scopes.html.md#config2py.scopes.SYSTEM_FOLDERS) | `{platform: {kind: path template}}`; `{app}` is the app name.                     |
+
+### Functions
+
+| [`ensure_folder`](_autosummary/config2py.scopes.html.md#config2py.scopes.ensure_folder)(folder, \*[, scope, env_override])   | Create `folder` the way its scope calls for.                                   |
+|-----------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
+| [`override_base`](_autosummary/config2py.scopes.html.md#config2py.scopes.override_base)(env_override)                        | The folder `env_override` (an environment variable's name) points at, if set.  |
+| [`scoped_app_folder`](_autosummary/config2py.scopes.html.md#config2py.scopes.scoped_app_folder)(app_name[, folder_kind, ...])    | The folder of `app_name` for `folder_kind` under `scope` (see the module doc). |
+
+### config2py.scopes.SYSTEMD_VARS *= {'cache': 'CACHE_DIRECTORY', 'config': 'CONFIGURATION_DIRECTORY', 'data': 'STATE_DIRECTORY', 'runtime': 'RUNTIME_DIRECTORY', 'state': 'LOGS_DIRECTORY'}*
+
+The variables systemd sets from `ConfigurationDirectory=`, `StateDirectory=`…
+
+### config2py.scopes.SYSTEM_FOLDERS *= {'darwin': {'cache': '/Library/Caches/{app}', 'config': '/Library/Application Support/{app}/config', 'data': '/Library/Application Support/{app}/data', 'runtime': '/var/run/{app}', 'state': '/Library/Logs/{app}'}, 'linux': {'cache': '/var/cache/{app}', 'config': '/etc/{app}', 'data': '/var/lib/{app}', 'runtime': '/run/{app}', 'state': '/var/log/{app}'}}*
+
+`{platform: {kind: path template}}`;
+`{app}` is the app name. Windows’ root is `%PROGRAMDATA%` (see the function).
+
+* **Type:**
+  The system folder of each kind, by platform
+
+### config2py.scopes.ensure_folder(folder, , scope='user', env_override=None)
+
+Create `folder` the way its scope calls for.
+
+A per-user folder, or one an `env_override` names, is the user’s own: created 0700
+(`secure_makedirs`). A project folder also gets its parent `.<app>` 0700 and a
+`.gitignore` of `*`, so config and secrets seeded there are never committed. A
+system folder is made as it is (a daemon’s folders are set up by its packaging or
+by systemd, with the owner and mode it needs) and never re-tightened; refused, it
+says how to get it made.
+
+* **Return type:**
+  [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### config2py.scopes.override_base(env_override)
+
+The folder `env_override` (an environment variable’s name) points at, if set.
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
+
+### config2py.scopes.scoped_app_folder(app_name, folder_kind='data', , scope='user', root=None, env_override=None, native=False, platform=None)
+
+The folder of `app_name` for `folder_kind` under `scope` (see the module doc).
+
+Nothing is created. `root` is required for `scope="project"`. `platform` is
+for asking as another platform would answer (`sys.platform` by default).
+
+* **Return type:**
+  [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
 
 # _autosummary/config2py.secret_text.html.md
@@ -3569,7 +3687,7 @@ Utility functions for config2py.
 | [`EnvironmentVariables`](_autosummary/config2py.util.html.md#config2py.util.EnvironmentVariables)()                       | Class to wrap environment variables, hiding values from `repr`/`print` only. |
 | [`FolderSpec`](_autosummary/config2py.util.html.md#config2py.util.FolderSpec)(env_var, default_path, subpath)   | Declarative description of where a given folder kind lives on a platform.    |
 
-### *class* config2py.util.AppData(app_name, , package_name=None, seed_data_dir='_seed_data')
+### *class* config2py.util.AppData(app_name, , package_name=None, seed_data_dir='_seed_data', scope='user', root=None, env_override=None, native=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -3595,6 +3713,16 @@ Seed files are read via `importlib.resources` from
     `_seed_data` directory.  Defaults to *app_name*.
   * **seed_data_dir** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Name of the seed-data sub-package inside the
     Python package (default `"_seed_data"`).
+  * **scope** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Where the folders go, by deployment shape (see
+    [`config2py.scopes`](_autosummary/config2py.scopes.html.md#module-config2py.scopes)): `"user"` (the default, unchanged), `"system"`
+    (a daemon: `/etc`, `/var/lib`, `/var/log`…), or `"project"`
+    (inside `root`, as `.<app>/<kind>`).
+  * **root** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`PathLike`](https://docs.python.org/3/library/os.html#os.PathLike), [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – The project folder, for `scope="project"`.
+  * **env_override** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – The name of an environment variable holding an absolute path
+    that, when set, puts every kind under it (`<path>/<kind>`), whatever
+    the scope (a systemd unit can set it).
+  * **native** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Put the per-user folders where the platform’s own conventions say
+    (needs the optional `platformdirs`), instead of config2py’s XDG layout.
 
 ### Example
 
@@ -4591,7 +4719,7 @@ POSIX only (`None` elsewhere); a missing folder is `None` too.
 
 # About this build
 
-This documentation was built on **2026-12-05 23:17 UTC** from commit <a href="https://github.com/i2mint/config2py/commit/4c6cd1a3bec90731ed6b61e35dabe596e92b4186"><code>4c6cd1a</code></a> on branch <code>master</code>, for **config2py 0.1.86** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-06 05:27 UTC** from commit <a href="https://github.com/i2mint/config2py/commit/b0a45af9f25afc08dd83f53e1a5e0651c7c453ca"><code>b0a45af</code></a> on branch <code>master</code>, for **config2py 0.1.87** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4600,7 +4728,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                         |
 |---------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/config2py/commit/4c6cd1a3bec90731ed6b61e35dabe596e92b4186"><code>4c6cd1a3bec90731ed6b61e35dabe596e92b4186</code></a> |
+| Commit              | <a href="https://github.com/i2mint/config2py/commit/b0a45af9f25afc08dd83f53e1a5e0651c7c453ca"><code>b0a45af9f25afc08dd83f53e1a5e0651c7c453ca</code></a> |
 | Branch              | <code>master</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                    |
 | Working tree        | clean                                                                                                                                                   |
@@ -4611,9 +4739,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/config2py</code>                                                              |
-| Run          | <a href="https://github.com/i2mint/config2py/actions/runs/47581489234">47581489234</a>     |
+| Run          | <a href="https://github.com/i2mint/config2py/actions/runs/47613096686">47613096686</a>     |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>4c6cd1a3bec90731ed6b61e35dabe596e92b4186</code> (in the history of the built commit) |
+| Event commit | <code>b0a45af9f25afc08dd83f53e1a5e0651c7c453ca</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4638,13 +4766,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/config2py/0.1.86/">0.1.86</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/config2py/0.1.87/">0.1.87</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/config2py && cd config2py
-git checkout 4c6cd1a3bec90731ed6b61e35dabe596e92b4186
+git checkout b0a45af9f25afc08dd83f53e1a5e0651c7c453ca
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
@@ -4675,6 +4803,16 @@ gh skill install i2mint/config2py config2py-quickstart --agent claude-code
 ```
 
 Source: [`config2py/data/skills/config2py-quickstart`](https://github.com/i2mint/config2py/tree/HEAD/config2py/data/skills/config2py-quickstart) (bundled with the pip package).
+
+### `app-folders`
+
+Decide where a Python package keeps its config, data, state and cache folders, by deployment shape (per-user app, system daemon, project-local, caller-chosen), and whether to use platformdirs directly or config2py’s AppData. Use when asked “where should this package put its files”, “config dir”, “data dir”, “log dir”, “platformdirs”, “XDG”, or when setting up an app folder for a package.
+
+```bash
+gh skill install i2mint/config2py app-folders --agent claude-code
+```
+
+Source: [`skills/app-folders`](https://github.com/i2mint/config2py/tree/HEAD/skills/app-folders).
 
 ### `config2py-dev`
 

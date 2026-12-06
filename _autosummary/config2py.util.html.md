@@ -47,7 +47,7 @@ Utility functions for config2py.
 | [`EnvironmentVariables`](#config2py.util.EnvironmentVariables)()                       | Class to wrap environment variables, hiding values from `repr`/`print` only. |
 | [`FolderSpec`](#config2py.util.FolderSpec)(env_var, default_path, subpath)   | Declarative description of where a given folder kind lives on a platform.    |
 
-### *class* config2py.util.AppData(app_name, , package_name=None, seed_data_dir='_seed_data')
+### *class* config2py.util.AppData(app_name, , package_name=None, seed_data_dir='_seed_data', scope='user', root=None, env_override=None, native=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -73,6 +73,16 @@ Seed files are read via `importlib.resources` from
     `_seed_data` directory.  Defaults to *app_name*.
   * **seed_data_dir** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Name of the seed-data sub-package inside the
     Python package (default `"_seed_data"`).
+  * **scope** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Where the folders go, by deployment shape (see
+    [`config2py.scopes`](config2py.scopes.html.md#module-config2py.scopes)): `"user"` (the default, unchanged), `"system"`
+    (a daemon: `/etc`, `/var/lib`, `/var/log`…), or `"project"`
+    (inside `root`, as `.<app>/<kind>`).
+  * **root** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`PathLike`](https://docs.python.org/3/library/os.html#os.PathLike), [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – The project folder, for `scope="project"`.
+  * **env_override** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – The name of an environment variable holding an absolute path
+    that, when set, puts every kind under it (`<path>/<kind>`), whatever
+    the scope (a systemd unit can set it).
+  * **native** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Put the per-user folders where the platform’s own conventions say
+    (needs the optional `platformdirs`), instead of config2py’s XDG layout.
 
 ### Example
 

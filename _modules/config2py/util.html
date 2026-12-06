@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../../_static/documentation_options.js?v=21589402"></script>
+    <script src="../../_static/documentation_options.js?v=8520101b"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.86" />
+  <meta name="docsearch:version" content="0.1.87" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -2176,6 +2176,16 @@ window.runMermaid = runMermaid;</script>
 <span class="sd">            ``_seed_data`` directory.  Defaults to *app_name*.</span>
 <span class="sd">        seed_data_dir: Name of the seed-data sub-package inside the</span>
 <span class="sd">            Python package (default ``"_seed_data"``).</span>
+<span class="sd">        scope: Where the folders go, by deployment shape (see</span>
+<span class="sd">            :mod:`config2py.scopes`): ``"user"`` (the default, unchanged), ``"system"``</span>
+<span class="sd">            (a daemon: ``/etc``, ``/var/lib``, ``/var/log``...), or ``"project"``</span>
+<span class="sd">            (inside ``root``, as ``.&lt;app&gt;/&lt;kind&gt;``).</span>
+<span class="sd">        root: The project folder, for ``scope="project"``.</span>
+<span class="sd">        env_override: The name of an environment variable holding an absolute path</span>
+<span class="sd">            that, when set, puts every kind under it (``&lt;path&gt;/&lt;kind&gt;``), whatever</span>
+<span class="sd">            the scope (a systemd unit can set it).</span>
+<span class="sd">        native: Put the per-user folders where the platform's own conventions say</span>
+<span class="sd">            (needs the optional ``platformdirs``), instead of config2py's XDG layout.</span>
 
 <span class="sd">    Example:</span>
 
@@ -2190,11 +2200,44 @@ window.runMermaid = runMermaid;</script>
         <span class="o">*</span><span class="p">,</span>
         <span class="n">package_name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="n">seed_data_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"_seed_data"</span><span class="p">,</span>
+        <span class="n">scope</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"user"</span><span class="p">,</span>
+        <span class="n">root</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">env_override</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="n">native</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""See the class docstring for each parameter."""</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">app_name</span> <span class="o">=</span> <span class="n">app_name</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">package_name</span> <span class="o">=</span> <span class="n">package_name</span> <span class="ow">or</span> <span class="n">app_name</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">seed_data_dir</span> <span class="o">=</span> <span class="n">seed_data_dir</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">scope</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="o">=</span> <span class="n">scope</span><span class="p">,</span> <span class="n">root</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">env_override</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">native</span> <span class="o">=</span> <span class="n">env_override</span><span class="p">,</span> <span class="n">native</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_scoped</span> <span class="ow">or</span> <span class="n">root</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_validate_location</span><span class="p">()</span>
+
+    <span class="c1"># class-level defaults: an AppData made without them (a subclass that skips</span>
+    <span class="c1"># ``__init__``, one unpickled from before scopes) keeps the per-user layout</span>
+    <span class="n">scope</span><span class="p">,</span> <span class="n">root</span><span class="p">,</span> <span class="n">env_override</span><span class="p">,</span> <span class="n">native</span> <span class="o">=</span> <span class="s2">"user"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">False</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_validate_location</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Refuse, at construction, a combination that could never work."""</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">config2py.scopes</span><span class="w"> </span><span class="kn">import</span> <span class="n">_native_user_folder</span><span class="p">,</span> <span class="n">scoped_app_folder</span>
+
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">native</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">scope</span> <span class="o">!=</span> <span class="s2">"user"</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'native=True is for scope="user", not </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">scope</span><span class="si">!r}</span><span class="s1">'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">root</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">scope</span> <span class="o">!=</span> <span class="s2">"project"</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'root= is for scope="project"'</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">env_override</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">env_override</span><span class="p">)</span><span class="o">.</span><span class="n">isidentifier</span><span class="p">():</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"env_override is the NAME of an environment variable, not </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">env_override</span><span class="si">!r}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="n">scoped_app_folder</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">app_name</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scope</span><span class="p">,</span> <span class="n">root</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">native</span><span class="p">:</span>
+            <span class="n">_native_user_folder</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">app_name</span><span class="p">,</span> <span class="s2">"data"</span><span class="p">)</span>  <span class="c1"># platformdirs missing: now</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_is_scoped</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Whether folders are routed by ``scope`` &amp; co (else: the unchanged default)."""</span>
+        <span class="k">return</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">scope</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">env_override</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">native</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span><span class="s2">"user"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 
     <span class="c1"># -- folder helpers ---------------------------------------------------</span>
 
@@ -2202,6 +2245,21 @@ window.runMermaid = runMermaid;</script>
 <a class="viewcode-back" href="../../_autosummary/config2py.util.html#config2py.AppData.app_folder">[docs]</a>
     <span class="k">def</span><span class="w"> </span><span class="nf">app_folder</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">folder_kind</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"data"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Return the app directory for *folder_kind*, creating it if needed."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_is_scoped</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">config2py.scopes</span><span class="w"> </span><span class="kn">import</span> <span class="n">ensure_folder</span><span class="p">,</span> <span class="n">scoped_app_folder</span>
+
+            <span class="n">folder</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span>
+                <span class="n">scoped_app_folder</span><span class="p">(</span>
+                    <span class="bp">self</span><span class="o">.</span><span class="n">app_name</span><span class="p">,</span>
+                    <span class="n">folder_kind</span><span class="p">,</span>
+                    <span class="n">scope</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scope</span><span class="p">,</span>
+                    <span class="n">root</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="p">,</span>
+                    <span class="n">env_override</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">env_override</span><span class="p">,</span>
+                    <span class="n">native</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">native</span><span class="p">,</span>
+                <span class="p">)</span>
+            <span class="p">)</span>
+            <span class="n">ensure_folder</span><span class="p">(</span><span class="n">folder</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">scope</span><span class="p">,</span> <span class="n">env_override</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">env_override</span><span class="p">)</span>
+            <span class="k">return</span> <span class="n">folder</span>
         <span class="k">return</span> <span class="n">Path</span><span class="p">(</span>
             <span class="n">get_app_folder</span><span class="p">(</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">app_name</span><span class="p">,</span>

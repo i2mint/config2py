@@ -20,6 +20,16 @@ gh skill install i2mint/config2py config2py-quickstart --agent claude-code
 
 Source: [`config2py/data/skills/config2py-quickstart`](https://github.com/i2mint/config2py/tree/HEAD/config2py/data/skills/config2py-quickstart) (bundled with the pip package).
 
+### `app-folders`
+
+Decide where a Python package keeps its config, data, state and cache folders, by deployment shape (per-user app, system daemon, project-local, caller-chosen), and whether to use platformdirs directly or config2py’s AppData. Use when asked “where should this package put its files”, “config dir”, “data dir”, “log dir”, “platformdirs”, “XDG”, or when setting up an app folder for a package.
+
+```bash
+gh skill install i2mint/config2py app-folders --agent claude-code
+```
+
+Source: [`skills/app-folders`](https://github.com/i2mint/config2py/tree/HEAD/skills/app-folders).
+
 ### `config2py-dev`
 
 Work on the config2py codebase itself: module map, how to run the tests the way CI does (doctests included), the dependents gate before changing a default, the docs-examples test that runs README and skill snippets, the release flow (merging to master publishes to PyPI), and the invariants and open design issues to read before “fixing” something. Use when contributing to, reviewing, debugging or releasing config2py (i2mint/config2py), or when a change touches get_config, simple_config_getter, ask_user_for_input, app folders or any public default.
