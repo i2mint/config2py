@@ -334,11 +334,19 @@ assert database == {"key": "value"}
 
 <!-- no-test -->
 ```python
-AppData("myapp")                                  # per-user (the default, unchanged)
-AppData("myapp", scope="system")                  # a daemon: /etc/myapp, /var/lib/myapp, /var/log/myapp ...
-AppData("myapp", scope="project", root=repo_dir)  # inside a repo: <repo>/.myapp/<kind> (one folder to gitignore)
-AppData("myapp", env_override="MYAPP_DIR")        # a variable (e.g. in a systemd unit) puts every kind under <MYAPP_DIR>/<kind>
-AppData("myapp", native=True)                     # per-user, where the platform says (needs the `native` extra, i.e. platformdirs)
+AppData("myapp")  # per-user (the default, unchanged)
+AppData(
+    "myapp", scope="system"
+)  # a daemon: /etc/myapp, /var/lib/myapp, /var/log/myapp ...
+AppData(
+    "myapp", scope="project", root=repo_dir
+)  # inside a repo: <repo>/.myapp/<kind> (one folder to gitignore)
+AppData(
+    "myapp", env_override="MYAPP_DIR"
+)  # a variable (e.g. in a systemd unit) puts every kind under <MYAPP_DIR>/<kind>
+AppData(
+    "myapp", native=True
+)  # per-user, where the platform says (needs the `native` extra, i.e. platformdirs)
 ```
 
 The table of locations is in `config2py.scopes`; `scoped_app_folder` answers without creating anything. Choices recorded: the per-user default stays as is (macOS keeps XDG, so existing apps keep finding their files) and `platformdirs` is opt-in (`native=True`), not a new dependency.
