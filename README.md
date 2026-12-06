@@ -328,6 +328,23 @@ assert database == {"key": "value"}
 * `get_configs_local_store`: Get a local store (mapping interface of local files) of configs for a given app or package name
 * `configs`: A default store instance for configs, defaulting to a local store under a default configuration local directory.
 
+## Where do the folders go? `AppData` scopes, and when to use `platformdirs` directly
+
+`AppData("myapp")` puts a per-user app's folders where config2py always has (XDG on Linux and macOS, `%APPDATA%` and `%LOCALAPPDATA%` on Windows; **state** is its own kind, apart from **data**). Other deployment shapes route with one keyword:
+
+<!-- no-test -->
+```python
+AppData("myapp")                                  # per-user (the default, unchanged)
+AppData("myapp", scope="system")                  # a daemon: /etc/myapp, /var/lib/myapp, /var/log/myapp ...
+AppData("myapp", scope="project", root=repo_dir)  # inside a repo: <repo>/.myapp/<kind> (one folder to gitignore)
+AppData("myapp", env_override="MYAPP_DIR")        # a variable (e.g. in a systemd unit) puts every kind under <MYAPP_DIR>/<kind>
+AppData("myapp", native=True)                     # per-user, where the platform says (needs the `native` extra, i.e. platformdirs)
+```
+
+The table of locations is in `config2py.scopes`; `scoped_app_folder` answers without creating anything. Choices recorded: the per-user default stays as is (macOS keeps XDG, so existing apps keep finding their files) and `platformdirs` is opt-in (`native=True`), not a new dependency.
+
+**`AppData` or `platformdirs`?** If all you need is three paths, `platformdirs` alone is enough: `PlatformDirs("myapp").user_config_dir` and friends, one small dependency, and nothing here to learn. Reach for `AppData` when you also want the rest of it: seeding editable resources and config from your package's data on first access, artifact folders by kind, the `CONFIG2PY_*_DIR` overrides, folders created with private modes, and the scopes above.
+
 ## Hardening defaults are changing
 
 Stores that write files (`get_configs_local_store`, `ConfigStore`, `SecureTextFiles`, `secure_open`, `atomic_write_bytes`) follow a symlink at a value file's path by default. That is changing in a future minor release, in two steps:

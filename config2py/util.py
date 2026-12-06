@@ -1382,6 +1382,16 @@ class AppData:
             ``_seed_data`` directory.  Defaults to *app_name*.
         seed_data_dir: Name of the seed-data sub-package inside the
             Python package (default ``"_seed_data"``).
+        scope: Where the folders go, by deployment shape (see
+            :mod:`config2py.scopes`): ``"user"`` (the default, unchanged), ``"system"``
+            (a daemon: ``/etc``, ``/var/lib``, ``/var/log``...), or ``"project"``
+            (inside ``root``, as ``.<app>/<kind>``).
+        root: The project folder, for ``scope="project"``.
+        env_override: The name of an environment variable holding an absolute path
+            that, when set, puts every kind under it (``<path>/<kind>``), whatever
+            the scope (a systemd unit can set it).
+        native: Put the per-user folders where the platform's own conventions say
+            (needs the optional ``platformdirs``), instead of config2py's XDG layout.
 
     Example:
 
@@ -1396,16 +1406,64 @@ class AppData:
         *,
         package_name: Optional[str] = None,
         seed_data_dir: str = "_seed_data",
+        scope: str = "user",
+        root: Optional[Union[str, os.PathLike]] = None,
+        env_override: Optional[str] = None,
+        native: bool = False,
     ) -> None:
         """See the class docstring for each parameter."""
         self.app_name = app_name
         self.package_name = package_name or app_name
         self.seed_data_dir = seed_data_dir
+        self.scope, self.root = scope, root
+        self.env_override, self.native = env_override, native
+        if self._is_scoped or root is not None:
+            self._validate_location()
+
+    # class-level defaults: an AppData made without them (a subclass that skips
+    # ``__init__``, one unpickled from before scopes) keeps the per-user layout
+    scope, root, env_override, native = "user", None, None, False
+
+    def _validate_location(self) -> None:
+        """Refuse, at construction, a combination that could never work."""
+        from config2py.scopes import _native_user_folder, scoped_app_folder
+
+        if self.native and self.scope != "user":
+            raise ValueError(f'native=True is for scope="user", not {self.scope!r}')
+        if self.root is not None and self.scope != "project":
+            raise ValueError('root= is for scope="project"')
+        if self.env_override is not None and not str(self.env_override).isidentifier():
+            raise ValueError(
+                f"env_override is the NAME of an environment variable, not {self.env_override!r}"
+            )
+        scoped_app_folder(self.app_name, scope=self.scope, root=self.root)
+        if self.native:
+            _native_user_folder(self.app_name, "data")  # platformdirs missing: now
+
+    @property
+    def _is_scoped(self) -> bool:
+        """Whether folders are routed by ``scope`` & co (else: the unchanged default)."""
+        return (self.scope, self.env_override, self.native) != ("user", None, False)
 
     # -- folder helpers ---------------------------------------------------
 
     def app_folder(self, *, folder_kind: str = "data") -> Path:
         """Return the app directory for *folder_kind*, creating it if needed."""
+        if self._is_scoped:
+            from config2py.scopes import ensure_folder, scoped_app_folder
+
+            folder = Path(
+                scoped_app_folder(
+                    self.app_name,
+                    folder_kind,
+                    scope=self.scope,
+                    root=self.root,
+                    env_override=self.env_override,
+                    native=self.native,
+                )
+            )
+            ensure_folder(folder, scope=self.scope, env_override=self.env_override)
+            return folder
         return Path(
             get_app_folder(
                 self.app_name,
