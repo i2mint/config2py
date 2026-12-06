@@ -1417,11 +1417,28 @@ class AppData:
         self.seed_data_dir = seed_data_dir
         self.scope, self.root = scope, root
         self.env_override, self.native = env_override, native
-        if self._is_scoped:
-            from config2py.scopes import scoped_app_folder
+        if self._is_scoped or root is not None:
+            self._validate_location()
 
-            # fail now, not at the first folder access
-            scoped_app_folder(app_name, scope=scope, root=root, native=False)
+    # class-level defaults: an AppData made without them (a subclass that skips
+    # ``__init__``, one unpickled from before scopes) keeps the per-user layout
+    scope, root, env_override, native = "user", None, None, False
+
+    def _validate_location(self) -> None:
+        """Refuse, at construction, a combination that could never work."""
+        from config2py.scopes import _native_user_folder, scoped_app_folder
+
+        if self.native and self.scope != "user":
+            raise ValueError(f'native=True is for scope="user", not {self.scope!r}')
+        if self.root is not None and self.scope != "project":
+            raise ValueError('root= is for scope="project"')
+        if self.env_override is not None and not str(self.env_override).isidentifier():
+            raise ValueError(
+                f"env_override is the NAME of an environment variable, not {self.env_override!r}"
+            )
+        scoped_app_folder(self.app_name, scope=self.scope, root=self.root)
+        if self.native:
+            _native_user_folder(self.app_name, "data")  # platformdirs missing: now
 
     @property
     def _is_scoped(self) -> bool:
@@ -1433,7 +1450,7 @@ class AppData:
     def app_folder(self, *, folder_kind: str = "data") -> Path:
         """Return the app directory for *folder_kind*, creating it if needed."""
         if self._is_scoped:
-            from config2py.scopes import scoped_app_folder
+            from config2py.scopes import ensure_folder, scoped_app_folder
 
             folder = Path(
                 scoped_app_folder(
@@ -1445,7 +1462,7 @@ class AppData:
                     native=self.native,
                 )
             )
-            secure_makedirs(folder)
+            ensure_folder(folder, scope=self.scope, env_override=self.env_override)
             return folder
         return Path(
             get_app_folder(

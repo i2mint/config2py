@@ -39,7 +39,65 @@ def test_system_scope_on_macos_and_windows():
     )
     with patch.dict(os.environ, {"PROGRAMDATA": "D:\\PD"}):
         got = scoped_app_folder("demo", "data", scope="system", platform="win32")
-    assert got.startswith("D:\\PD") and got.endswith("data") and "demo" in got
+    assert got == "D:\\PD\\demo\\data"
+    with patch.dict(os.environ, {"PROGRAMDATA": ""}):  # blank: never a relative path
+        got = scoped_app_folder("demo", "data", scope="system", platform="win32")
+    assert got == "C:\\ProgramData\\demo\\data"
+
+
+def test_system_scope_prefers_systemd_variables_and_refuses_other_unixes():
+    with patch.dict(os.environ, {"STATE_DIRECTORY": "/var/lib/x:/var/lib/y"}):
+        assert scoped_app_folder("demo", "data", scope="system", platform="linux") == (
+            "/var/lib/x"
+        )
+    with pytest.raises(NotImplementedError):
+        scoped_app_folder("demo", scope="system", platform="freebsd14")
+
+
+def test_project_root_is_made_absolute(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    got = scoped_app_folder("demo", scope="project", root="rel")
+    assert os.path.isabs(got) and got.endswith(os.path.join("rel", ".demo", "data"))
+
+
+def test_project_folder_is_gitignored_and_private(tmp_path):
+    folder = AppData("demo", scope="project", root=tmp_path).app_folder(folder_kind="config")
+    assert (tmp_path / ".demo" / ".gitignore").read_text() == "*\n"
+    if os.name != "nt":
+        assert (tmp_path / ".demo").stat().st_mode & 0o077 == 0
+        assert folder.stat().st_mode & 0o077 == 0
+
+
+def test_system_folder_is_not_retightened_and_refusal_explains(tmp_path):
+    from config2py.scopes import ensure_folder
+
+    existing = tmp_path / "svc"
+    existing.mkdir(mode=0o750)
+    existing.chmod(0o750)
+    ensure_folder(existing, scope="system")
+    assert existing.stat().st_mode & 0o777 == 0o750 or os.name == "nt"
+    with patch("os.makedirs", side_effect=PermissionError("denied")):
+        with pytest.raises(PermissionError, match="systemd"):
+            ensure_folder(tmp_path / "nope", scope="system")
+
+
+def test_appdata_without_new_attributes_keeps_the_default_layout(tmp_path):
+    class Old(AppData):
+        def __init__(self, app_name):  # as a subclass written before scopes
+            self.app_name, self.package_name = app_name, app_name
+            self.seed_data_dir = "_seed_data"
+
+    with patch.dict(os.environ, {config2py_env_var.data: str(tmp_path)}):
+        assert Old("demo").app_folder() == tmp_path / "demo"
+
+
+def test_appdata_refuses_combinations_that_cannot_work(tmp_path):
+    with pytest.raises(ValueError, match="native"):
+        AppData("demo", scope="system", native=True)
+    with pytest.raises(ValueError, match="root"):
+        AppData("demo", root=tmp_path)
+    with pytest.raises(ValueError, match="NAME"):
+        AppData("demo", env_override="/srv/x")
 
 
 def test_project_scope_needs_a_root_and_puts_one_folder_in_it(tmp_path):
