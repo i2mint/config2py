@@ -1149,13 +1149,23 @@ get_app_config_folder = partial(get_app_folder, folder_kind="config")
 LEGACY_DATA_FALLBACK_ENV_VAR = "CONFIG2PY_LEGACY_DATA_FALLBACK"
 _FALSE_WORDS = frozenset({"0", "false", "no", "off"})
 _warned_legacy_folders: set = set()
+#: The folder a process settled on per ``(app_name, data folder)`` once the fallback
+#: chose the old one, so the path an app has used does not change under it mid-process.
+_legacy_choice: dict = {}
+
+
+def _managed_names() -> frozenset:
+    """Entries config2py itself keeps in an app's config folder: its marker, and the
+    ``configs`` folder of :func:`get_configs_folder_for_app`. They are configuration,
+    not legacy data, and must not make the fallback fire."""
+    return frozenset({".config2py", DFLT_CONFIGS_NAME})
 
 
 def _holds_data(folder: str) -> bool:
-    """Whether ``folder`` is a directory with something in it besides the ``.config2py``
-    marker config2py itself writes."""
+    """Whether ``folder`` is a directory with something in it besides what config2py
+    manages itself (:func:`_managed_names`)."""
     try:
-        return any(name != ".config2py" for name in os.listdir(folder))
+        return any(name not in _managed_names() for name in os.listdir(folder))
     except OSError:
         return False
 
@@ -1185,7 +1195,12 @@ def get_app_data_folder(
     data folder is missing or empty and the config folder of the same name holds
     something, **that old folder is returned instead**, with one warning per app and
     process that names :func:`migrate_app_data_folder`. Nothing is created, moved or
-    deleted by the fallback; once the data folder holds anything, it is preferred.
+    deleted by the fallback. What config2py keeps in a config folder itself (its
+    ``.config2py`` marker and the ``configs`` folder) is not data and does not trigger it.
+    Within one process the choice is sticky: an app that was given the old folder keeps
+    it, even if the data folder gets files meanwhile; a later process, once the data
+    folder holds anything, prefers it (so migrate before that, or the app will look in
+    the data folder and not find what it wrote to the old one).
 
     Args:
         app_name: The app's name (may be a relative subpath, as for :func:`get_app_folder`).
@@ -1208,15 +1223,14 @@ def get_app_data_folder(
         ensure_exists=False,
         folder_kind=folder_kind,
     )
-    if (
-        folder_kind == "data"
-        and _legacy_fallback_enabled(legacy_fallback)
-        and not _holds_data(new)
-    ):
+    if folder_kind == "data" and _legacy_fallback_enabled(legacy_fallback):
         old = get_app_folder(app_name, ensure_exists=False, folder_kind="config")
-        if _holds_data(old):
+        # sticky within a process: once the old folder was chosen, keep it
+        if _legacy_choice.get((app_name, new)) == old or (
+            not _holds_data(new) and _holds_data(old)
+        ):
+            _legacy_choice[(app_name, new)] = old
             if (app_name, old) not in _warned_legacy_folders:
-                _warned_legacy_folders.add((app_name, old))
                 import warnings
 
                 warnings.warn(
@@ -1229,6 +1243,7 @@ def get_app_data_folder(
                     FutureWarning,
                     stacklevel=2,
                 )
+                _warned_legacy_folders.add((app_name, old))  # only once it was issued
             return old
     if ensure_exists:
         return get_app_folder(
@@ -1238,6 +1253,27 @@ def get_app_data_folder(
             folder_kind=folder_kind,
         )
     return new
+
+
+def _makedirs_like(
+    source_dir: str, target_dir: str, source_root: str, target_root: str
+):
+    """Create ``target_dir`` (and the missing parents down from ``target_root``) with the
+    permission bits of the matching folders under ``source_root``, so a 0700 config
+    folder is not copied into a 0755 data folder."""
+    relative = os.path.relpath(source_dir, source_root)
+    parts = [] if relative == "." else relative.split(os.sep)
+    current_source, current_target = source_root, target_root
+    for part in [None, *parts]:
+        if part is not None:
+            current_source = os.path.join(current_source, part)
+            current_target = os.path.join(current_target, part)
+        if not os.path.isdir(current_target):
+            os.makedirs(current_target, mode=0o700, exist_ok=True)
+            try:
+                os.chmod(current_target, os.stat(current_source).st_mode & 0o777)
+            except OSError:  # a platform without POSIX modes
+                pass
 
 
 def migrate_app_data_folder(
@@ -1254,8 +1290,11 @@ def migrate_app_data_folder(
 
     It **copies** and nothing else: the old folder is left exactly as it was (no move,
     no delete), a file already in the data folder is kept unless ``overwrite=True``, and
-    the ``.config2py`` marker is not copied. Once the data folder holds the files, the
-    fallback no longer applies. Safe to run twice.
+    the ``.config2py`` markers and the ``configs`` folder config2py manages are not
+    copied. Symbolic links are skipped (neither followed nor copied). Folders created
+    in the data folder get the permission bits of their sources. Once the data folder
+    holds the files, the fallback no longer applies. Safe to run twice (a run that
+    stopped part way is finished by the next one).
 
     Args:
         app_name: The app's name.
@@ -1271,19 +1310,24 @@ def migrate_app_data_folder(
     new = get_app_folder(app_name, ensure_exists=False, folder_kind="data")
     if os.path.abspath(old) == os.path.abspath(new) or not os.path.isdir(old):
         return []
+    managed = _managed_names()
     copied = []
-    for dirpath, _dirnames, filenames in os.walk(old):
+    for dirpath, dirnames, filenames in os.walk(old):
+        if dirpath == old:  # the config2py-managed entries are configuration, not data
+            dirnames[:] = [d for d in dirnames if d not in managed]
         for filename in filenames:
             source = os.path.join(dirpath, filename)
             relative = os.path.relpath(source, old)
-            if relative == ".config2py":
-                continue
+            if filename == ".config2py" or os.path.islink(source):
+                continue  # markers are not data; links are neither followed nor copied
             target = os.path.join(new, relative)
             if os.path.lexists(target) and not overwrite:
                 continue
             copied.append(relative)
             if not dry_run:
-                os.makedirs(os.path.dirname(target), exist_ok=True)
+                _makedirs_like(
+                    os.path.dirname(source), os.path.dirname(target), old, new
+                )
                 shutil.copy2(source, target)
     return sorted(copied)
 

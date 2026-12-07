@@ -23,6 +23,7 @@ def home(tmp_path, monkeypatch):
     monkeypatch.setenv("CONFIG2PY_DATA_DIR", str(data))
     monkeypatch.delenv(util.LEGACY_DATA_FALLBACK_ENV_VAR, raising=False)
     monkeypatch.setattr(util, "_warned_legacy_folders", set())
+    monkeypatch.setattr(util, "_legacy_choice", {})
     return config, data
 
 
@@ -210,3 +211,68 @@ def test_migrate_where_both_kinds_are_one_folder_does_nothing(tmp_path, monkeypa
     monkeypatch.setenv("CONFIG2PY_DATA_DIR", str(same))
     _write(same / "app")
     assert migrate_app_data_folder("app") == []
+
+
+# -- what the review found (config2py#12) -------------------------------------
+
+
+def test_the_configs_folder_config2py_keeps_is_configuration_not_legacy_data(home):
+    """A new user's API key lives in ~/.config/<app>/configs; that must not make the
+    fallback hand the config folder out as the data folder."""
+    config, data = home
+    _write(config / "app" / "configs", name="API_KEY", text="secret")
+    _write(config / "app", name=".config2py", text="marker")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert get_app_data_folder("app", ensure_exists=True) == str(data / "app")
+    assert migrate_app_data_folder("app") == []  # and the secrets are not copied
+    assert not (data / "app" / "configs").exists()
+
+
+def test_data_next_to_the_configs_folder_still_counts(home):
+    config, _ = home
+    _write(config / "app" / "configs", name="API_KEY", text="secret")
+    _write(config / "app", name="notes.txt")
+    with pytest.warns(FutureWarning):
+        assert get_app_data_folder("app") == str(config / "app")
+
+
+def test_the_path_an_app_was_given_does_not_change_under_it(home):
+    config, data = home
+    _write(config / "app")
+    with pytest.warns(FutureWarning):
+        first = get_app_data_folder("app")
+    _write(data / "app", name="stray.txt", text="from another writer")
+    assert get_app_data_folder("app") == first == str(config / "app")
+
+
+def test_the_warning_is_remembered_only_once_it_was_issued(home):
+    config, _ = home
+    _write(config / "app")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        with pytest.raises(FutureWarning):
+            get_app_data_folder("app")
+    with pytest.warns(FutureWarning):  # not swallowed by the failed first attempt
+        get_app_data_folder("app")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX modes and symlinks")
+def test_migrate_skips_links_and_keeps_folder_modes(home):
+    config, data = home
+    _write(config / "app", text="old")
+    sub = config / "app" / "private"
+    sub.mkdir()
+    (sub / "key.txt").write_text("k")
+    os.chmod(sub, 0o700)
+    outside = config / "outside.txt"
+    outside.write_text("not this app's")
+    os.symlink(outside, config / "app" / "link_file")
+    os.symlink(config / "nowhere", config / "app" / "dangling")
+    os.symlink(sub, config / "app" / "link_dir")
+    assert migrate_app_data_folder("app") == [
+        "notes.txt",
+        os.path.join("private", "key.txt"),
+    ]
+    assert not (data / "app" / "link_file").exists()
+    assert (data / "app" / "private").stat().st_mode & 0o777 == 0o700
