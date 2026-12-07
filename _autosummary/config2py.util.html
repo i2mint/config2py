@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="../_static/documentation_options.js?v=6d3ab3d9"></script>
+    <script src="../_static/documentation_options.js?v=c94237c0"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.88" />
+  <meta name="docsearch:version" content="0.1.89" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -406,6 +406,9 @@
 <tr class="row-even"><td><p><a class="reference internal" href="#config2py.util.LEGACY_DATA_FALLBACK_ENV_VAR" title="config2py.util.LEGACY_DATA_FALLBACK_ENV_VAR"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LEGACY_DATA_FALLBACK_ENV_VAR</span></code></a></p></td>
 <td><p>Environment variable that turns the legacy-data fallback of <a class="reference internal" href="#config2py.util.get_app_data_folder" title="config2py.util.get_app_data_folder"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_app_data_folder()</span></code></a> off (<code class="docutils literal notranslate"><span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">false</span></code>, <code class="docutils literal notranslate"><span class="pre">no</span></code> or <code class="docutils literal notranslate"><span class="pre">off</span></code>); the <code class="docutils literal notranslate"><span class="pre">legacy_fallback</span></code> argument overrides it.</p></td>
 </tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#config2py.util.LegacyFallback" title="config2py.util.LegacyFallback"><code class="xref py py-obj docutils literal notranslate"><span class="pre">LegacyFallback</span></code></a></p></td>
+<td><p>a switch, or a rule <code class="docutils literal notranslate"><span class="pre">(new</span> <span class="pre">folder,</span> <span class="pre">old</span> <span class="pre">folder)</span> <span class="pre">-&gt;</span> <span class="pre">the</span> <span class="pre">folder</span> <span class="pre">to</span> <span class="pre">use,</span> <span class="pre">or</span> <span class="pre">None</span> <span class="pre">for</span> <span class="pre">&quot;use</span> <span class="pre">the</span> <span class="pre">new</span> <span class="pre">one&quot;</span></code>.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -688,6 +691,19 @@ folder kind <em>inside</em> another kind’s root rather than under its own vari
 <span class="sig-prename descclassname"><span class="pre">config2py.util.</span></span><span class="sig-name descname"><span class="pre">LEGACY_DATA_FALLBACK_ENV_VAR</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'CONFIG2PY_LEGACY_DATA_FALLBACK'</span></span><a class="headerlink" href="#config2py.util.LEGACY_DATA_FALLBACK_ENV_VAR" title="Link to this definition">#</a></dt>
 <dd><p>Environment variable that turns the legacy-data fallback of <a class="reference internal" href="#config2py.util.get_app_data_folder" title="config2py.util.get_app_data_folder"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_app_data_folder()</span></code></a>
 off (<code class="docutils literal notranslate"><span class="pre">0</span></code>, <code class="docutils literal notranslate"><span class="pre">false</span></code>, <code class="docutils literal notranslate"><span class="pre">no</span></code> or <code class="docutils literal notranslate"><span class="pre">off</span></code>); the <code class="docutils literal notranslate"><span class="pre">legacy_fallback</span></code> argument overrides it.</p>
+</dd></dl>
+
+<dl class="py data">
+<dt class="sig sig-object py" id="config2py.util.LegacyFallback">
+<span class="sig-prename descclassname"><span class="pre">config2py.util.</span></span><span class="sig-name descname"><span class="pre">LegacyFallback</span></span><a class="headerlink" href="#config2py.util.LegacyFallback" title="Link to this definition">#</a></dt>
+<dd><p>a switch, or a rule
+<code class="docutils literal notranslate"><span class="pre">(new</span> <span class="pre">folder,</span> <span class="pre">old</span> <span class="pre">folder)</span> <span class="pre">-&gt;</span> <span class="pre">the</span> <span class="pre">folder</span> <span class="pre">to</span> <span class="pre">use,</span> <span class="pre">or</span> <span class="pre">None</span> <span class="pre">for</span> <span class="pre">&quot;use</span> <span class="pre">the</span> <span class="pre">new</span> <span class="pre">one&quot;</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>What <code class="docutils literal notranslate"><span class="pre">legacy_fallback</span></code> of <a class="reference internal" href="#config2py.util.get_app_data_folder" title="config2py.util.get_app_data_folder"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_app_data_folder()</span></code></a> takes</p>
+</dd>
+</dl>
+<p>alias of <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a> | <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>], <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a> | <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="pre">None</span></code></a>]</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1152,9 +1168,15 @@ called on the legacy folder).</p></li>
 when the legacy folder is returned.</p></li>
 <li><p><strong>folder_kind</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Literal</span></code></a>[<span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'config'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'data'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'cache'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'state'</span></span></code></span>, <span class="highlight sphinx_autodoc_typehints-value"><code class="docutils literal notranslate"><span class="s1"><span class="pre">'runtime'</span></span></code></span>]</span>) – Another kind (<code class="docutils literal notranslate"><span class="pre">&quot;config&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;cache&quot;</span></code>…) is resolved as
 <a class="reference internal" href="#config2py.util.get_app_folder" title="config2py.util.get_app_folder"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_app_folder()</span></code></a> does, with no fallback.</p></li>
-<li><p><strong>legacy_fallback</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a>]</span>) – <code class="docutils literal notranslate"><span class="pre">False</span></code> turns the fallback off (always the data folder);
-<code class="docutils literal notranslate"><span class="pre">None</span></code> (the default) obeys the <a class="reference internal" href="#config2py.util.LEGACY_DATA_FALLBACK_ENV_VAR" title="config2py.util.LEGACY_DATA_FALLBACK_ENV_VAR"><code class="xref py py-data docutils literal notranslate"><span class="pre">LEGACY_DATA_FALLBACK_ENV_VAR</span></code></a>
-environment variable, and the fallback is on unless that says otherwise.</p></li>
+<li><p><strong>legacy_fallback</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Union" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Union</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>, <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>], <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Optional" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Optional</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]], <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span>]</span>) – <code class="docutils literal notranslate"><span class="pre">False</span></code> turns the fallback off (always the data folder);
+<code class="docutils literal notranslate"><span class="pre">True</span></code> uses the built-in rule described above; <code class="docutils literal notranslate"><span class="pre">None</span></code> (the default)
+obeys the <a class="reference internal" href="#config2py.util.LEGACY_DATA_FALLBACK_ENV_VAR" title="config2py.util.LEGACY_DATA_FALLBACK_ENV_VAR"><code class="xref py py-data docutils literal notranslate"><span class="pre">LEGACY_DATA_FALLBACK_ENV_VAR</span></code></a> environment variable, and the
+fallback is on unless that says otherwise. A callable
+<code class="docutils literal notranslate"><span class="pre">(new_folder,</span> <span class="pre">old_folder)</span> <span class="pre">-&gt;</span> <span class="pre">folder</span> <span class="pre">or</span> <span class="pre">None</span></code> replaces the built-in rule:
+it returns the folder to use, or <code class="docutils literal notranslate"><span class="pre">None</span></code> to use the new one. An exception
+it raises propagates. Like <code class="docutils literal notranslate"><span class="pre">True</span></code> and <code class="docutils literal notranslate"><span class="pre">False</span></code>, an explicit callable
+overrides the environment variable. The fallback (and so the callable)
+applies to <code class="docutils literal notranslate"><span class="pre">folder_kind=&quot;data&quot;</span></code> only.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
@@ -1741,6 +1763,7 @@ POSIX only (<code class="docutils literal notranslate"><span class="pre">None</s
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.util.LEGACY_DATA_FALLBACK_ENV_VAR"><code class="docutils literal notranslate"><span class="pre">LEGACY_DATA_FALLBACK_ENV_VAR</span></code></a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.util.LegacyFallback"><code class="docutils literal notranslate"><span class="pre">LegacyFallback</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.util.always_true"><code class="docutils literal notranslate"><span class="pre">always_true()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.util.app_folder_standards"><code class="docutils literal notranslate"><span class="pre">app_folder_standards()</span></code></a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#config2py.util.ask_user_for_input"><code class="docutils literal notranslate"><span class="pre">ask_user_for_input()</span></code></a></li>

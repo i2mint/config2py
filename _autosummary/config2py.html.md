@@ -772,9 +772,15 @@ the data folder and not find what it wrote to the old one).
     when the legacy folder is returned.
   * **folder_kind** ([`Literal`](https://docs.python.org/3/library/typing.html#typing.Literal)[`'config'`, `'data'`, `'cache'`, `'state'`, `'runtime'`]) – Another kind (`"config"`, `"cache"`…) is resolved as
     [`get_app_folder()`](#config2py.get_app_folder) does, with no fallback.
-  * **legacy_fallback** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool)]) – `False` turns the fallback off (always the data folder);
-    `None` (the default) obeys the `LEGACY_DATA_FALLBACK_ENV_VAR`
-    environment variable, and the fallback is on unless that says otherwise.
+  * **legacy_fallback** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool), [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]], [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – `False` turns the fallback off (always the data folder);
+    `True` uses the built-in rule described above; `None` (the default)
+    obeys the `LEGACY_DATA_FALLBACK_ENV_VAR` environment variable, and the
+    fallback is on unless that says otherwise. A callable
+    `(new_folder, old_folder) -> folder or None` replaces the built-in rule:
+    it returns the folder to use, or `None` to use the new one. An exception
+    it raises propagates. Like `True` and `False`, an explicit callable
+    overrides the environment variable. The fallback (and so the callable)
+    applies to `folder_kind="data"` only.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 

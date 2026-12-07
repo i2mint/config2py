@@ -10,6 +10,7 @@ config2py.util
    
       FolderSpec
       LEGACY_DATA_FALLBACK_ENV_VAR
+      LegacyFallback
    
    .. rubric:: Functions
 
