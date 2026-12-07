@@ -1143,7 +1143,150 @@ def get_app_folder(
 
 
 get_app_config_folder = partial(get_app_folder, folder_kind="config")
-get_app_data_folder = partial(get_app_folder, folder_kind="data")
+
+#: Environment variable that turns the legacy-data fallback of :func:`get_app_data_folder`
+#: off (``0``, ``false``, ``no`` or ``off``); the ``legacy_fallback`` argument overrides it.
+LEGACY_DATA_FALLBACK_ENV_VAR = "CONFIG2PY_LEGACY_DATA_FALLBACK"
+_FALSE_WORDS = frozenset({"0", "false", "no", "off"})
+_warned_legacy_folders: set = set()
+
+
+def _holds_data(folder: str) -> bool:
+    """Whether ``folder`` is a directory with something in it besides the ``.config2py``
+    marker config2py itself writes."""
+    try:
+        return any(name != ".config2py" for name in os.listdir(folder))
+    except OSError:
+        return False
+
+
+def _legacy_fallback_enabled(legacy_fallback: Optional[bool]) -> bool:
+    if legacy_fallback is not None:
+        return bool(legacy_fallback)
+    return (
+        os.getenv(LEGACY_DATA_FALLBACK_ENV_VAR, "").strip().lower() not in _FALSE_WORDS
+    )
+
+
+def get_app_data_folder(
+    app_name: str = DFLT_APP_NAME,
+    *,
+    setup_callback: Callable[[str], None] = _default_folder_setup,
+    ensure_exists: bool = False,
+    folder_kind: AppFolderKind = "data",
+    legacy_fallback: Optional[bool] = None,
+) -> str:
+    """The app's **data** folder (``~/.local/share/<app>`` under XDG), with a read-side
+    fallback to where it used to live.
+
+    Before config2py 0.1.41 this function returned the app's *config* folder
+    (``~/.config/<app>``), so an app that stored data through it left that data there.
+    Now that it returns the data folder, such data would silently vanish. So: when the
+    data folder is missing or empty and the config folder of the same name holds
+    something, **that old folder is returned instead**, with one warning per app and
+    process that names :func:`migrate_app_data_folder`. Nothing is created, moved or
+    deleted by the fallback; once the data folder holds anything, it is preferred.
+
+    Args:
+        app_name: The app's name (may be a relative subpath, as for :func:`get_app_folder`).
+        setup_callback: Initialises the folder when ``ensure_exists`` creates it (never
+            called on the legacy folder).
+        ensure_exists: Create (and initialise) the data folder if it is missing. Not done
+            when the legacy folder is returned.
+        folder_kind: Another kind (``"config"``, ``"cache"``...) is resolved as
+            :func:`get_app_folder` does, with no fallback.
+        legacy_fallback: ``False`` turns the fallback off (always the data folder);
+            ``None`` (the default) obeys the :data:`LEGACY_DATA_FALLBACK_ENV_VAR`
+            environment variable, and the fallback is on unless that says otherwise.
+
+    >>> os.path.basename(get_app_data_folder("my_app", legacy_fallback=False))
+    'my_app'
+    """
+    new = get_app_folder(
+        app_name,
+        setup_callback=setup_callback,
+        ensure_exists=False,
+        folder_kind=folder_kind,
+    )
+    if (
+        folder_kind == "data"
+        and _legacy_fallback_enabled(legacy_fallback)
+        and not _holds_data(new)
+    ):
+        old = get_app_folder(app_name, ensure_exists=False, folder_kind="config")
+        if _holds_data(old):
+            if (app_name, old) not in _warned_legacy_folders:
+                _warned_legacy_folders.add((app_name, old))
+                import warnings
+
+                warnings.warn(
+                    f"{app_name!r} has no data in {new!r}, but its config folder {old!r} "
+                    "holds files: before config2py 0.1.41 get_app_data_folder returned "
+                    "that config folder, so they may be this app's data. Using it for "
+                    "now. To copy them to the data folder, call "
+                    f"config2py.migrate_app_data_folder({app_name!r}) (it copies, never "
+                    f"moves); to stop looking, set {LEGACY_DATA_FALLBACK_ENV_VAR}=0.",
+                    FutureWarning,
+                    stacklevel=2,
+                )
+            return old
+    if ensure_exists:
+        return get_app_folder(
+            app_name,
+            setup_callback=setup_callback,
+            ensure_exists=True,
+            folder_kind=folder_kind,
+        )
+    return new
+
+
+def migrate_app_data_folder(
+    app_name: str = DFLT_APP_NAME,
+    *,
+    dry_run: bool = False,
+    overwrite: bool = False,
+) -> list[str]:
+    """Copy an app's files from its old config-kind folder to its data folder.
+
+    The one-line migration for the fallback in :func:`get_app_data_folder`::
+
+        config2py.migrate_app_data_folder("my_app")
+
+    It **copies** and nothing else: the old folder is left exactly as it was (no move,
+    no delete), a file already in the data folder is kept unless ``overwrite=True``, and
+    the ``.config2py`` marker is not copied. Once the data folder holds the files, the
+    fallback no longer applies. Safe to run twice.
+
+    Args:
+        app_name: The app's name.
+        dry_run: Report what would be copied, copy nothing, create nothing.
+        overwrite: Replace files that already exist in the data folder.
+
+    Returns:
+        The relative paths copied (or that would be, for ``dry_run``), sorted.
+    """
+    import shutil
+
+    old = get_app_folder(app_name, ensure_exists=False, folder_kind="config")
+    new = get_app_folder(app_name, ensure_exists=False, folder_kind="data")
+    if os.path.abspath(old) == os.path.abspath(new) or not os.path.isdir(old):
+        return []
+    copied = []
+    for dirpath, _dirnames, filenames in os.walk(old):
+        for filename in filenames:
+            source = os.path.join(dirpath, filename)
+            relative = os.path.relpath(source, old)
+            if relative == ".config2py":
+                continue
+            target = os.path.join(new, relative)
+            if os.path.lexists(target) and not overwrite:
+                continue
+            copied.append(relative)
+            if not dry_run:
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                shutil.copy2(source, target)
+    return sorted(copied)
+
 
 DFLT_CONFIGS_NAME = "configs"
 
