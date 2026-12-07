@@ -278,3 +278,86 @@ def test_migrate_skips_links_and_keeps_folder_modes(home):
     ]
     assert not (data / "app" / "link_file").exists()
     assert (data / "app" / "private").stat().st_mode & 0o777 == 0o700
+
+
+# --- legacy_fallback as a rule: (new folder, old folder) -> folder to use, or None (#94) ---
+
+
+def test_a_callable_returning_the_old_folder_uses_it_even_where_the_builtin_rule_would_not(
+    home,
+):
+    config, data = home
+    _write(config / "app")
+    _write(data / "app", text="new")  # the built-in rule would keep the data folder
+    before = _snapshot(config.parent)
+    with pytest.warns(FutureWarning):
+        got = get_app_data_folder("app", legacy_fallback=lambda new, old: old)
+    assert got == str(config / "app")
+    assert _snapshot(config.parent) == before  # nothing written to either tree
+
+
+def test_a_callable_returning_none_uses_the_new_folder_even_with_legacy_data(home):
+    config, data = home
+    _write(config / "app")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert get_app_data_folder("app", legacy_fallback=lambda n, o: None) == str(
+            data / "app"
+        )
+
+
+def test_a_callable_receives_the_new_and_the_old_folder(home):
+    config, data = home
+    seen = []
+    get_app_data_folder("app", legacy_fallback=lambda n, o: seen.append((n, o)))
+    assert seen == [(str(data / "app"), str(config / "app"))]
+
+
+def test_a_callable_may_name_any_folder(home, tmp_path):
+    other = tmp_path / "elsewhere"
+    with pytest.warns(FutureWarning):
+        assert get_app_data_folder("app", legacy_fallback=lambda n, o: str(other)) == str(
+            other
+        )
+
+
+def test_an_exception_from_the_callable_propagates(home):
+    def boom(new, old):
+        raise RuntimeError("the rule failed")
+
+    with pytest.raises(RuntimeError, match="the rule failed"):
+        get_app_data_folder("app", legacy_fallback=boom)
+
+
+def test_the_warning_for_a_callable_comes_once_per_folder_pair(home):
+    config, _ = home
+    _write(config / "app")
+    with pytest.warns(FutureWarning):
+        get_app_data_folder("app", legacy_fallback=lambda n, o: o)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert get_app_data_folder("app", legacy_fallback=lambda n, o: o) == str(
+            config / "app"
+        )
+
+
+@pytest.mark.parametrize("word", ["0", "false", "no", "off"])
+def test_the_env_off_switch_still_wins_over_the_default_and_a_callable_overrides_it(
+    home, monkeypatch, word
+):
+    config, data = home
+    _write(config / "app")
+    monkeypatch.setenv(util.LEGACY_DATA_FALLBACK_ENV_VAR, word)
+    assert get_app_data_folder("app") == str(data / "app")  # off by default
+    with pytest.warns(FutureWarning):  # an explicit argument asks for it
+        assert get_app_data_folder("app", legacy_fallback=lambda n, o: o) == str(
+            config / "app"
+        )
+
+
+def test_the_callable_is_not_consulted_for_other_folder_kinds(home):
+    called = []
+    get_app_data_folder(
+        "app", folder_kind="cache", legacy_fallback=lambda n, o: called.append(1)
+    )
+    assert called == []

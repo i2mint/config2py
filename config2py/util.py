@@ -1170,12 +1170,34 @@ def _holds_data(folder: str) -> bool:
         return False
 
 
-def _legacy_fallback_enabled(legacy_fallback: Optional[bool]) -> bool:
-    if legacy_fallback is not None:
-        return bool(legacy_fallback)
-    return (
-        os.getenv(LEGACY_DATA_FALLBACK_ENV_VAR, "").strip().lower() not in _FALSE_WORDS
-    )
+def _default_legacy_rule(new: str, old: str) -> Optional[str]:
+    """The built-in rule of :func:`get_app_data_folder`: the old folder when the new one
+    holds no data and the old one does, else ``None`` (use the new one).
+
+    >>> _default_legacy_rule("/no/such/new", "/no/such/old") is None
+    True
+    """
+    return old if not _holds_data(new) and _holds_data(old) else None
+
+
+#: What ``legacy_fallback`` of :func:`get_app_data_folder` takes: a switch, or a rule
+#: ``(new folder, old folder) -> the folder to use, or None for "use the new one"``.
+LegacyFallback = Union[bool, Callable[[str, str], Optional[str]]]
+
+
+def _legacy_rule(
+    legacy_fallback: Optional[LegacyFallback],
+) -> Optional[Callable[[str, str], Optional[str]]]:
+    """The rule to apply, or ``None`` when the fallback is off. An explicit argument
+    (``True``, ``False`` or a callable) overrides the environment variable."""
+    if legacy_fallback is None:
+        off = (
+            os.getenv(LEGACY_DATA_FALLBACK_ENV_VAR, "").strip().lower() in _FALSE_WORDS
+        )
+        return None if off else _default_legacy_rule
+    if callable(legacy_fallback):
+        return legacy_fallback
+    return _default_legacy_rule if legacy_fallback else None
 
 
 def get_app_data_folder(
@@ -1184,7 +1206,7 @@ def get_app_data_folder(
     setup_callback: Callable[[str], None] = _default_folder_setup,
     ensure_exists: bool = False,
     folder_kind: AppFolderKind = "data",
-    legacy_fallback: Optional[bool] = None,
+    legacy_fallback: Optional[LegacyFallback] = None,
 ) -> str:
     """The app's **data** folder (``~/.local/share/<app>`` under XDG), with a read-side
     fallback to where it used to live.
@@ -1211,8 +1233,14 @@ def get_app_data_folder(
         folder_kind: Another kind (``"config"``, ``"cache"``...) is resolved as
             :func:`get_app_folder` does, with no fallback.
         legacy_fallback: ``False`` turns the fallback off (always the data folder);
-            ``None`` (the default) obeys the :data:`LEGACY_DATA_FALLBACK_ENV_VAR`
-            environment variable, and the fallback is on unless that says otherwise.
+            ``True`` uses the built-in rule described above; ``None`` (the default)
+            obeys the :data:`LEGACY_DATA_FALLBACK_ENV_VAR` environment variable, and the
+            fallback is on unless that says otherwise. A callable
+            ``(new_folder, old_folder) -> folder or None`` replaces the built-in rule:
+            it returns the folder to use, or ``None`` to use the new one. An exception
+            it raises propagates. Like ``True`` and ``False``, an explicit callable
+            overrides the environment variable. The fallback (and so the callable)
+            applies to ``folder_kind="data"`` only.
 
     >>> os.path.basename(get_app_data_folder("my_app", legacy_fallback=False))
     'my_app'
@@ -1223,12 +1251,15 @@ def get_app_data_folder(
         ensure_exists=False,
         folder_kind=folder_kind,
     )
-    if folder_kind == "data" and _legacy_fallback_enabled(legacy_fallback):
+    rule = _legacy_rule(legacy_fallback) if folder_kind == "data" else None
+    if rule is not None:
         old = get_app_folder(app_name, ensure_exists=False, folder_kind="config")
-        # sticky within a process: once the old folder was chosen, keep it
-        if _legacy_choice.get((app_name, new)) == old or (
-            not _holds_data(new) and _holds_data(old)
-        ):
+        # sticky within a process: once a legacy folder was chosen, keep it
+        chosen = _legacy_choice.get((app_name, new))
+        if chosen is None:
+            chosen = rule(new, old)
+        if chosen is not None and chosen != new:
+            old = chosen
             _legacy_choice[(app_name, new)] = old
             if (app_name, old) not in _warned_legacy_folders:
                 import warnings
