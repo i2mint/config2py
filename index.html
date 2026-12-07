@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=75c7c72ae941e8b558d8" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=75c7c72ae941e8b558d8" />
 
-    <script src="_static/documentation_options.js?v=8520101b"></script>
+    <script src="_static/documentation_options.js?v=6d3ab3d9"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.87" />
+  <meta name="docsearch:version" content="0.1.88" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -641,7 +641,8 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">ask_user_for_input</span></code>: Ask the user for input, optionally masking, validating and transforming the input. By default it masks prompts that look like they ask for a secret.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">get_app_folder</span></code>: Returns the full path of a directory suitable for storing application-specific data for a given app name and folder kind (config, data, cache, state, runtime).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">get_app_config_folder</span></code>: Specialized version of <code class="docutils literal notranslate"><span class="pre">get_app_folder</span></code> for configuration files.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">get_app_data_folder</span></code>: Specialized version of <code class="docutils literal notranslate"><span class="pre">get_app_folder</span></code> for application data.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">get_app_data_folder</span></code>: Specialized version of <code class="docutils literal notranslate"><span class="pre">get_app_folder</span></code> for application data. Before 0.1.41 it returned the app’s <em>config</em> folder, so when the data folder is empty and the config folder of the same name holds files, it returns that old folder instead, with one <code class="docutils literal notranslate"><span class="pre">FutureWarning</span></code> per app (set <code class="docutils literal notranslate"><span class="pre">CONFIG2PY_LEGACY_DATA_FALLBACK=0</span></code> or pass <code class="docutils literal notranslate"><span class="pre">legacy_fallback=False</span></code> to switch this off).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">migrate_app_data_folder</span></code>: <code class="docutils literal notranslate"><span class="pre">migrate_app_data_folder(&quot;my_app&quot;)</span></code> copies those files from the old config folder to the data folder. It copies only (nothing is moved or deleted), keeps files already in the data folder unless <code class="docutils literal notranslate"><span class="pre">overwrite=True</span></code>, and takes <code class="docutils literal notranslate"><span class="pre">dry_run=True</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">get_configs_local_store</span></code>: Get a local store (mapping interface of local files) of configs for a given app or package name</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">configs</span></code>: A default store instance for configs, defaulting to a local store under a default configuration local directory.</p></li>
 </ul>
@@ -649,11 +650,19 @@
 <h2>Where do the folders go? <code class="docutils literal notranslate"><span class="pre">AppData</span></code> scopes, and when to use <code class="docutils literal notranslate"><span class="pre">platformdirs</span></code> directly<a class="headerlink" href="#where-do-the-folders-go-appdata-scopes-and-when-to-use-platformdirs-directly" title="Link to this heading">#</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">AppData(&quot;myapp&quot;)</span></code> puts a per-user app’s folders where config2py always has (XDG on Linux and macOS, <code class="docutils literal notranslate"><span class="pre">%APPDATA%</span></code> and <code class="docutils literal notranslate"><span class="pre">%LOCALAPPDATA%</span></code> on Windows; <strong>state</strong> is its own kind, apart from <strong>data</strong>). Other deployment shapes route with one keyword:</p>
 <!-- no-test -->
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">AppData</span><span class="p">(</span><span class="s2">"myapp"</span><span class="p">)</span>                                  <span class="c1"># per-user (the default, unchanged)</span>
-<span class="n">AppData</span><span class="p">(</span><span class="s2">"myapp"</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"system"</span><span class="p">)</span>                  <span class="c1"># a daemon: /etc/myapp, /var/lib/myapp, /var/log/myapp ...</span>
-<span class="n">AppData</span><span class="p">(</span><span class="s2">"myapp"</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"project"</span><span class="p">,</span> <span class="n">root</span><span class="o">=</span><span class="n">repo_dir</span><span class="p">)</span>  <span class="c1"># inside a repo: &lt;repo&gt;/.myapp/&lt;kind&gt; (one folder to gitignore)</span>
-<span class="n">AppData</span><span class="p">(</span><span class="s2">"myapp"</span><span class="p">,</span> <span class="n">env_override</span><span class="o">=</span><span class="s2">"MYAPP_DIR"</span><span class="p">)</span>        <span class="c1"># a variable (e.g. in a systemd unit) puts every kind under &lt;MYAPP_DIR&gt;/&lt;kind&gt;</span>
-<span class="n">AppData</span><span class="p">(</span><span class="s2">"myapp"</span><span class="p">,</span> <span class="n">native</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>                     <span class="c1"># per-user, where the platform says (needs the `native` extra, i.e. platformdirs)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">AppData</span><span class="p">(</span><span class="s2">"myapp"</span><span class="p">)</span>  <span class="c1"># per-user (the default, unchanged)</span>
+<span class="n">AppData</span><span class="p">(</span>
+    <span class="s2">"myapp"</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"system"</span>
+<span class="p">)</span>  <span class="c1"># a daemon: /etc/myapp, /var/lib/myapp, /var/log/myapp ...</span>
+<span class="n">AppData</span><span class="p">(</span>
+    <span class="s2">"myapp"</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"project"</span><span class="p">,</span> <span class="n">root</span><span class="o">=</span><span class="n">repo_dir</span>
+<span class="p">)</span>  <span class="c1"># inside a repo: &lt;repo&gt;/.myapp/&lt;kind&gt; (one folder to gitignore)</span>
+<span class="n">AppData</span><span class="p">(</span>
+    <span class="s2">"myapp"</span><span class="p">,</span> <span class="n">env_override</span><span class="o">=</span><span class="s2">"MYAPP_DIR"</span>
+<span class="p">)</span>  <span class="c1"># a variable (e.g. in a systemd unit) puts every kind under &lt;MYAPP_DIR&gt;/&lt;kind&gt;</span>
+<span class="n">AppData</span><span class="p">(</span>
+    <span class="s2">"myapp"</span><span class="p">,</span> <span class="n">native</span><span class="o">=</span><span class="kc">True</span>
+<span class="p">)</span>  <span class="c1"># per-user, where the platform says (needs the `native` extra, i.e. platformdirs)</span>
 </pre></div>
 </div>
 <p>The table of locations is in <code class="docutils literal notranslate"><span class="pre">config2py.scopes</span></code>; <code class="docutils literal notranslate"><span class="pre">scoped_app_folder</span></code> answers without creating anything. Choices recorded: the per-user default stays as is (macOS keeps XDG, so existing apps keep finding their files) and <code class="docutils literal notranslate"><span class="pre">platformdirs</span></code> is opt-in (<code class="docutils literal notranslate"><span class="pre">native=True</span></code>), not a new dependency.</p>
@@ -774,7 +783,7 @@ ruff<span class="w"> </span>check<span class="w"> </span>.
 </div>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-06 05:27 UTC from <a href="https://github.com/i2mint/config2py/commit/b0a45af9f25afc08dd83f53e1a5e0651c7c453ca">b0a45af</a> (master) · config2py 0.1.87 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-07 06:35 UTC from <a href="https://github.com/i2mint/config2py/commit/f1c98ad7b3f6c1179b9fc0f78c0bb48ce5273915">f1c98ad</a> (master) · config2py 0.1.88 · <a href="about-this-build.html">about this build</a></p>
 
                 </article>
               

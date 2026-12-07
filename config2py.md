@@ -1,4 +1,4 @@
-> built 2026-12-06 05:27 UTC from b0a45af (master) · config2py 0.1.87. Details: build_info.json
+> built 2026-12-07 06:35 UTC from f1c98ad (master) · config2py 0.1.88. Details: build_info.json
 
 # index.html.md
 
@@ -346,7 +346,8 @@ assert database == {"key": "value"}
 * `ask_user_for_input`: Ask the user for input, optionally masking, validating and transforming the input. By default it masks prompts that look like they ask for a secret.
 * `get_app_folder`: Returns the full path of a directory suitable for storing application-specific data for a given app name and folder kind (config, data, cache, state, runtime).
 * `get_app_config_folder`: Specialized version of `get_app_folder` for configuration files.
-* `get_app_data_folder`: Specialized version of `get_app_folder` for application data.
+* `get_app_data_folder`: Specialized version of `get_app_folder` for application data. Before 0.1.41 it returned the app’s *config* folder, so when the data folder is empty and the config folder of the same name holds files, it returns that old folder instead, with one `FutureWarning` per app (set `CONFIG2PY_LEGACY_DATA_FALLBACK=0` or pass `legacy_fallback=False` to switch this off).
+* `migrate_app_data_folder`: `migrate_app_data_folder("my_app")` copies those files from the old config folder to the data folder. It copies only (nothing is moved or deleted), keeps files already in the data folder unless `overwrite=True`, and takes `dry_run=True`.
 * `get_configs_local_store`: Get a local store (mapping interface of local files) of configs for a given app or package name
 * `configs`: A default store instance for configs, defaulting to a local store under a default configuration local directory.
 
@@ -356,11 +357,19 @@ assert database == {"key": "value"}
 
 <!-- no-test -->
 ```python
-AppData("myapp")                                  # per-user (the default, unchanged)
-AppData("myapp", scope="system")                  # a daemon: /etc/myapp, /var/lib/myapp, /var/log/myapp ...
-AppData("myapp", scope="project", root=repo_dir)  # inside a repo: <repo>/.myapp/<kind> (one folder to gitignore)
-AppData("myapp", env_override="MYAPP_DIR")        # a variable (e.g. in a systemd unit) puts every kind under <MYAPP_DIR>/<kind>
-AppData("myapp", native=True)                     # per-user, where the platform says (needs the `native` extra, i.e. platformdirs)
+AppData("myapp")  # per-user (the default, unchanged)
+AppData(
+    "myapp", scope="system"
+)  # a daemon: /etc/myapp, /var/lib/myapp, /var/log/myapp ...
+AppData(
+    "myapp", scope="project", root=repo_dir
+)  # inside a repo: <repo>/.myapp/<kind> (one folder to gitignore)
+AppData(
+    "myapp", env_override="MYAPP_DIR"
+)  # a variable (e.g. in a systemd unit) puts every kind under <MYAPP_DIR>/<kind>
+AppData(
+    "myapp", native=True
+)  # per-user, where the platform says (needs the `native` extra, i.e. platformdirs)
 ```
 
 The table of locations is in `config2py.scopes`; `scoped_app_folder` answers without creating anything. Choices recorded: the per-user default stays as is (macOS keeps XDG, so existing apps keep finding their files) and `platformdirs` is opt-in (`native=True`), not a new dependency.
@@ -1433,9 +1442,10 @@ Tools to read and write configurations from various sources and formats
 | [`sources_chainmap`](_autosummary/config2py.html.md#config2py.sources_chainmap)(sources[, val_is_valid, ...])    | Create a `ChainMap` from a list of sources                                                                                                   |
 | [`ask_user_for_input`](_autosummary/config2py.html.md#config2py.ask_user_for_input)(prompt[, default, ...])        | Ask the user for input, optionally masking, validating and transforming the input.                                                           |
 | [`get_app_config_folder`](_autosummary/config2py.html.md#config2py.get_app_config_folder)([app_name, ...])            | Retrieve or create the app directory specific to the given app name and folder kind.                                                         |
-| [`get_app_data_folder`](_autosummary/config2py.html.md#config2py.get_app_data_folder)([app_name, ...])              | Retrieve or create the app directory specific to the given app name and folder kind.                                                         |
+| [`get_app_data_folder`](_autosummary/config2py.html.md#config2py.get_app_data_folder)([app_name, ...])              | The app's **data** folder (`~/.local/share/<app>` under XDG), with a read-side fallback to where it used to live.                            |
 | [`get_app_folder`](_autosummary/config2py.html.md#config2py.get_app_folder)([app_name, setup_callback, ...])   | Retrieve or create the app directory specific to the given app name and folder kind.                                                         |
 | [`get_configs_folder_for_app`](_autosummary/config2py.html.md#config2py.get_configs_folder_for_app)([app_name, ...])       | Retrieve or create the configs directory specific to the given app name.                                                                     |
+| [`migrate_app_data_folder`](_autosummary/config2py.html.md#config2py.migrate_app_data_folder)([app_name, dry_run, ...]) | Copy an app's files from its old config-kind folder to its data folder.                                                                      |
 | [`is_repl`](_autosummary/config2py.html.md#config2py.is_repl)()                                         | Determines if the Python interpreter is running in REPL.                                                                                     |
 | [`parse_assignments_from_py_source`](_autosummary/config2py.html.md#config2py.parse_assignments_from_py_source)(source_code, \*) | Parse assignments from python source code.                                                                                                   |
 | [`process_path`](_autosummary/config2py.html.md#config2py.process_path)(\*path[, ensure_dir_exists, ...])    | Process a path string, ensuring it exists, and optionally expanding user.                                                                    |
@@ -2164,82 +2174,41 @@ with the setup_callback:
 True
 ```
 
-### config2py.get_app_data_folder(app_name='config2py', \*, setup_callback=<function \_default_folder_setup>, ensure_exists=False, folder_kind='data')
+### config2py.get_app_data_folder(app_name='config2py', \*, setup_callback=<function \_default_folder_setup>, ensure_exists=False, folder_kind='data', legacy_fallback=None)
 
-Retrieve or create the app directory specific to the given app name and folder kind.
+The app’s **data** folder (`~/.local/share/<app>` under XDG), with a read-side
+fallback to where it used to live.
 
-The folder kind determines where the app’s files are stored. Here are concise
-explanations for each folder kind:
-
-- **config**: User preferences and settings files (e.g., API keys, theme
-  preferences, editor settings). Files users might edit manually or that
-  define how the app behaves.
-- **data**: Essential user-created content and application state (e.g.,
-  databases, saved games, user documents, session files). Data that should
-  be backed up and persists across updates.
-- **cache**: Temporary, regeneratable files (e.g., downloaded images,
-  compiled assets, web cache). Can be safely deleted to free space without
-  losing user work.
-- **state**: Application state and logs that persist between sessions but
-  aren’t critical user data (e.g., command history, undo history, recently
-  opened files, log files). Unlike cache, shouldn’t be auto-deleted.
-- **runtime**: Temporary runtime files that only exist while the app runs
-  (e.g., PID files, Unix sockets, lock files, named pipes). Typically
-  cleared on logout/reboot.
-- **TL;DR**: config = settings, data = user files, cache = disposable,
-  state = logs/history, runtime = process files.
+Before config2py 0.1.41 this function returned the app’s *config* folder
+(`~/.config/<app>`), so an app that stored data through it left that data there.
+Now that it returns the data folder, such data would silently vanish. So: when the
+data folder is missing or empty and the config folder of the same name holds
+something, **that old folder is returned instead**, with one warning per app and
+process that names [`migrate_app_data_folder()`](_autosummary/config2py.html.md#config2py.migrate_app_data_folder). Nothing is created, moved or
+deleted by the fallback. What config2py keeps in a config folder itself (its
+`.config2py` marker and the `configs` folder) is not data and does not trigger it.
+Within one process the choice is sticky: an app that was given the old folder keeps
+it, even if the data folder gets files meanwhile; a later process, once the data
+folder holds anything, prefers it (so migrate before that, or the app will look in
+the data folder and not find what it wrote to the old one).
 
 * **Parameters:**
-  * **app_name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Name of the app for which the directory is needed.
-  * **setup_callback** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – A callback function to initialize the directory.
-    Default is \_default_folder_setup.
-  * **ensure_exists** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Whether to ensure the directory exists.
-  * **folder_kind** ([`Literal`](https://docs.python.org/3/library/typing.html#typing.Literal)[`'config'`, `'data'`, `'cache'`, `'state'`, `'runtime'`]) – Type of folder (‘config’, ‘data’, ‘cache’, ‘state’, or ‘runtime’).
-    Default is ‘config’ for backward compatibility.
-* **Returns:**
-  Path to the app directory.
+  * **app_name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The app’s name (may be a relative subpath, as for [`get_app_folder()`](_autosummary/config2py.html.md#config2py.get_app_folder)).
+  * **setup_callback** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – Initialises the folder when `ensure_exists` creates it (never
+    called on the legacy folder).
+  * **ensure_exists** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Create (and initialise) the data folder if it is missing. Not done
+    when the legacy folder is returned.
+  * **folder_kind** ([`Literal`](https://docs.python.org/3/library/typing.html#typing.Literal)[`'config'`, `'data'`, `'cache'`, `'state'`, `'runtime'`]) – Another kind (`"config"`, `"cache"`…) is resolved as
+    [`get_app_folder()`](_autosummary/config2py.html.md#config2py.get_app_folder) does, with no fallback.
+  * **legacy_fallback** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool)]) – `False` turns the fallback off (always the data folder);
+    `None` (the default) obeys the `LEGACY_DATA_FALLBACK_ENV_VAR`
+    environment variable, and the fallback is on unless that says otherwise.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-By default, the app will be “config2py” and folder_kind will be “config”.
-The exact text of the path is platform-specific (`~/.config/config2py` under
-the XDG standards, `%APPDATA%\config2py` on Windows), so we assert the
-properties that hold everywhere: it is an absolute path named after the app,
-sitting directly inside the ‘config’ root directory.
-
 ```pycon
->>> folder = get_app_folder()
->>> os.path.isabs(folder)
-True
->>> os.path.basename(folder)
-'config2py'
->>> os.path.dirname(folder) == get_app_rootdir('config')
-True
-```
-
-You can specify a different app name and folder kind:
-
-```pycon
->>> get_app_folder('my_app', folder_kind='data')
-'/Users/.../.local/share/my_app'
->>> get_app_folder('my_app', folder_kind='cache')
-'/Users/.../.cache/my_app'
-```
-
-You can also specify a path relative to the app root directory:
-
-```pycon
->>> get_app_folder('another/app/subfolder', folder_kind='data')
-'/Users/.../.local/share/another/app/subfolder'
-```
-
-If ensure_exists is True, the directory will be created and initialized
-with the setup_callback:
-
-```pycon
->>> path = get_app_folder('my_app', ensure_exists=True)
->>> os.path.exists(path)
-True
+>>> os.path.basename(get_app_data_folder("my_app", legacy_fallback=False))
+'my_app'
 ```
 
 ### config2py.get_app_folder(app_name='config2py', \*, setup_callback=<function \_default_folder_setup>, ensure_exists=False, folder_kind='config')
@@ -2527,6 +2496,33 @@ whether `get_ipython` is in globals, or whether `__main__` has no
 `__file__` attribute. Mutate `is_repl.repl_conditions` in place (e.g.
 `is_repl.repl_conditions.add(fn)`) to change the checks – rebinding the
 attribute to a new set has no effect, since `is_repl` reads the original set.
+
+### config2py.migrate_app_data_folder(app_name='config2py', , dry_run=False, overwrite=False)
+
+Copy an app’s files from its old config-kind folder to its data folder.
+
+The one-line migration for the fallback in [`get_app_data_folder()`](_autosummary/config2py.html.md#config2py.get_app_data_folder):
+
+```default
+config2py.migrate_app_data_folder("my_app")
+```
+
+It **copies** and nothing else: the old folder is left exactly as it was (no move,
+no delete), a file already in the data folder is kept unless `overwrite=True`, and
+the `.config2py` markers and the `configs` folder config2py manages are not
+copied. Symbolic links are skipped (neither followed nor copied). Folders created
+in the data folder get the permission bits of their sources. Once the data folder
+holds the files, the fallback no longer applies. Safe to run twice (a run that
+stopped part way is finished by the next one).
+
+* **Parameters:**
+  * **app_name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The app’s name.
+  * **dry_run** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Report what would be copied, copy nothing, create nothing.
+  * **overwrite** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Replace files that already exist in the data folder.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+* **Returns:**
+  The relative paths copied (or that would be, for `dry_run`), sorted.
 
 ### config2py.parse_assignments_from_py_source(source_code, \*, name_filt=None, value_filt=<function \_value_node_is_instance_of>)
 
@@ -3644,8 +3640,9 @@ Utility functions for config2py.
 
 ### Module Attributes
 
-| [`FolderSpec`](_autosummary/config2py.util.html.md#config2py.util.FolderSpec)(env_var, default_path, subpath)   | Declarative description of where a given folder kind lives on a platform.   |
-|-----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
+| [`FolderSpec`](_autosummary/config2py.util.html.md#config2py.util.FolderSpec)(env_var, default_path, subpath)   | Declarative description of where a given folder kind lives on a platform.                                                                                                                                          |
+|-----------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| [`LEGACY_DATA_FALLBACK_ENV_VAR`](_autosummary/config2py.util.html.md#config2py.util.LEGACY_DATA_FALLBACK_ENV_VAR)                 | Environment variable that turns the legacy-data fallback of [`get_app_data_folder()`](_autosummary/config2py.util.html.md#config2py.util.get_app_data_folder) off (`0`, `false`, `no` or `off`); the `legacy_fallback` argument overrides it. |
 
 ### Functions
 
@@ -3660,6 +3657,7 @@ Utility functions for config2py.
 | [`ensure_default_configs_folder`](_autosummary/config2py.util.html.md#config2py.util.ensure_default_configs_folder)()                    | Create config2py's own configs folder if needed, and return its path.                                                                                                                   |
 | [`ensure_seeded`](_autosummary/config2py.util.html.md#config2py.util.ensure_seeded)(target, package_name, ...[, ...])    | Copy a bundled seed file to *target* if it does not already exist.                                                                                                                      |
 | [`extract_variable_declarations`](_autosummary/config2py.util.html.md#config2py.util.extract_variable_declarations)(string[, expand])    | Reads the contents of a config file, extracting Unix-style environment variable declarations of the form `export {NAME}={value}`, returning a dictionary of `{NAME: value, ...}` pairs. |
+| [`get_app_data_folder`](_autosummary/config2py.util.html.md#config2py.util.get_app_data_folder)([app_name, ...])               | The app's **data** folder (`~/.local/share/<app>` under XDG), with a read-side fallback to where it used to live.                                                                       |
 | [`get_app_folder`](_autosummary/config2py.util.html.md#config2py.util.get_app_folder)([app_name, setup_callback, ...])    | Retrieve or create the app directory specific to the given app name and folder kind.                                                                                                    |
 | [`get_app_rootdir`](_autosummary/config2py.util.html.md#config2py.util.get_app_rootdir)([folder_kind, ensure_exists])      | Returns the root directory for a specific folder kind.                                                                                                                                  |
 | [`get_configs_directory_for_app`](_autosummary/config2py.util.html.md#config2py.util.get_configs_directory_for_app)([app_name, ...])     | Retrieve or create the configs directory specific to the given app name.                                                                                                                |
@@ -3670,6 +3668,7 @@ Utility functions for config2py.
 | [`is_repl`](_autosummary/config2py.util.html.md#config2py.util.is_repl)()                                          | Determines if the Python interpreter is running in REPL.                                                                                                                                |
 | [`looks_like_path`](_autosummary/config2py.util.html.md#config2py.util.looks_like_path)(src)                               | Whether `src` is spelled as a filesystem path rather than as an app name.                                                                                                               |
 | [`looks_like_secret`](_autosummary/config2py.util.html.md#config2py.util.looks_like_secret)(text)                            | True if `text` (typically a prompt naming a config key) looks secret.                                                                                                                   |
+| [`migrate_app_data_folder`](_autosummary/config2py.util.html.md#config2py.util.migrate_app_data_folder)([app_name, dry_run, ...])  | Copy an app's files from its old config-kind folder to its data folder.                                                                                                                 |
 | [`owner_only_opener`](_autosummary/config2py.util.html.md#config2py.util.owner_only_opener)(path, flags, \*[, ...])          | An `opener` for `open` that creates (or re-tightens) `path` as `0o600`.                                                                                                                 |
 | [`parse_assignments_from_py_source`](_autosummary/config2py.util.html.md#config2py.util.parse_assignments_from_py_source)(source_code, \*)  | Parse assignments from python source code.                                                                                                                                              |
 | [`resolve_follow_symlinks`](_autosummary/config2py.util.html.md#config2py.util.resolve_follow_symlinks)(follow_symlinks, path, \*) | The boolean to act on for a `follow_symlinks` argument that defaults to `None`.                                                                                                         |
@@ -3818,6 +3817,11 @@ Alias for field number 0
 #### subpath
 
 Alias for field number 2
+
+### config2py.util.LEGACY_DATA_FALLBACK_ENV_VAR *= 'CONFIG2PY_LEGACY_DATA_FALLBACK'*
+
+Environment variable that turns the legacy-data fallback of [`get_app_data_folder()`](_autosummary/config2py.util.html.md#config2py.util.get_app_data_folder)
+off (`0`, `false`, `no` or `off`); the `legacy_fallback` argument overrides it.
 
 ### config2py.util.always_true(x)
 
@@ -4219,82 +4223,41 @@ with the setup_callback:
 True
 ```
 
-### config2py.util.get_app_data_folder(app_name='config2py', \*, setup_callback=<function \_default_folder_setup>, ensure_exists=False, folder_kind='data')
+### config2py.util.get_app_data_folder(app_name='config2py', \*, setup_callback=<function \_default_folder_setup>, ensure_exists=False, folder_kind='data', legacy_fallback=None)
 
-Retrieve or create the app directory specific to the given app name and folder kind.
+The app’s **data** folder (`~/.local/share/<app>` under XDG), with a read-side
+fallback to where it used to live.
 
-The folder kind determines where the app’s files are stored. Here are concise
-explanations for each folder kind:
-
-- **config**: User preferences and settings files (e.g., API keys, theme
-  preferences, editor settings). Files users might edit manually or that
-  define how the app behaves.
-- **data**: Essential user-created content and application state (e.g.,
-  databases, saved games, user documents, session files). Data that should
-  be backed up and persists across updates.
-- **cache**: Temporary, regeneratable files (e.g., downloaded images,
-  compiled assets, web cache). Can be safely deleted to free space without
-  losing user work.
-- **state**: Application state and logs that persist between sessions but
-  aren’t critical user data (e.g., command history, undo history, recently
-  opened files, log files). Unlike cache, shouldn’t be auto-deleted.
-- **runtime**: Temporary runtime files that only exist while the app runs
-  (e.g., PID files, Unix sockets, lock files, named pipes). Typically
-  cleared on logout/reboot.
-- **TL;DR**: config = settings, data = user files, cache = disposable,
-  state = logs/history, runtime = process files.
+Before config2py 0.1.41 this function returned the app’s *config* folder
+(`~/.config/<app>`), so an app that stored data through it left that data there.
+Now that it returns the data folder, such data would silently vanish. So: when the
+data folder is missing or empty and the config folder of the same name holds
+something, **that old folder is returned instead**, with one warning per app and
+process that names [`migrate_app_data_folder()`](_autosummary/config2py.util.html.md#config2py.util.migrate_app_data_folder). Nothing is created, moved or
+deleted by the fallback. What config2py keeps in a config folder itself (its
+`.config2py` marker and the `configs` folder) is not data and does not trigger it.
+Within one process the choice is sticky: an app that was given the old folder keeps
+it, even if the data folder gets files meanwhile; a later process, once the data
+folder holds anything, prefers it (so migrate before that, or the app will look in
+the data folder and not find what it wrote to the old one).
 
 * **Parameters:**
-  * **app_name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – Name of the app for which the directory is needed.
-  * **setup_callback** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – A callback function to initialize the directory.
-    Default is \_default_folder_setup.
-  * **ensure_exists** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Whether to ensure the directory exists.
-  * **folder_kind** ([`Literal`](https://docs.python.org/3/library/typing.html#typing.Literal)[`'config'`, `'data'`, `'cache'`, `'state'`, `'runtime'`]) – Type of folder (‘config’, ‘data’, ‘cache’, ‘state’, or ‘runtime’).
-    Default is ‘config’ for backward compatibility.
-* **Returns:**
-  Path to the app directory.
+  * **app_name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The app’s name (may be a relative subpath, as for [`get_app_folder()`](_autosummary/config2py.util.html.md#config2py.util.get_app_folder)).
+  * **setup_callback** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – Initialises the folder when `ensure_exists` creates it (never
+    called on the legacy folder).
+  * **ensure_exists** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Create (and initialise) the data folder if it is missing. Not done
+    when the legacy folder is returned.
+  * **folder_kind** ([`Literal`](https://docs.python.org/3/library/typing.html#typing.Literal)[`'config'`, `'data'`, `'cache'`, `'state'`, `'runtime'`]) – Another kind (`"config"`, `"cache"`…) is resolved as
+    [`get_app_folder()`](_autosummary/config2py.util.html.md#config2py.util.get_app_folder) does, with no fallback.
+  * **legacy_fallback** ([`Optional`](https://docs.python.org/3/library/typing.html#typing.Optional)[[`bool`](https://docs.python.org/3/builtins/functions.html#bool)]) – `False` turns the fallback off (always the data folder);
+    `None` (the default) obeys the [`LEGACY_DATA_FALLBACK_ENV_VAR`](_autosummary/config2py.util.html.md#config2py.util.LEGACY_DATA_FALLBACK_ENV_VAR)
+    environment variable, and the fallback is on unless that says otherwise.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-By default, the app will be “config2py” and folder_kind will be “config”.
-The exact text of the path is platform-specific (`~/.config/config2py` under
-the XDG standards, `%APPDATA%\config2py` on Windows), so we assert the
-properties that hold everywhere: it is an absolute path named after the app,
-sitting directly inside the ‘config’ root directory.
-
 ```pycon
->>> folder = get_app_folder()
->>> os.path.isabs(folder)
-True
->>> os.path.basename(folder)
-'config2py'
->>> os.path.dirname(folder) == get_app_rootdir('config')
-True
-```
-
-You can specify a different app name and folder kind:
-
-```pycon
->>> get_app_folder('my_app', folder_kind='data')
-'/Users/.../.local/share/my_app'
->>> get_app_folder('my_app', folder_kind='cache')
-'/Users/.../.cache/my_app'
-```
-
-You can also specify a path relative to the app root directory:
-
-```pycon
->>> get_app_folder('another/app/subfolder', folder_kind='data')
-'/Users/.../.local/share/another/app/subfolder'
-```
-
-If ensure_exists is True, the directory will be created and initialized
-with the setup_callback:
-
-```pycon
->>> path = get_app_folder('my_app', ensure_exists=True)
->>> os.path.exists(path)
-True
+>>> os.path.basename(get_app_data_folder("my_app", legacy_fallback=False))
+'my_app'
 ```
 
 ### config2py.util.get_app_folder(app_name='config2py', \*, setup_callback=<function \_default_folder_setup>, ensure_exists=False, folder_kind='config')
@@ -4553,6 +4516,33 @@ False
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
+### config2py.util.migrate_app_data_folder(app_name='config2py', , dry_run=False, overwrite=False)
+
+Copy an app’s files from its old config-kind folder to its data folder.
+
+The one-line migration for the fallback in [`get_app_data_folder()`](_autosummary/config2py.util.html.md#config2py.util.get_app_data_folder):
+
+```default
+config2py.migrate_app_data_folder("my_app")
+```
+
+It **copies** and nothing else: the old folder is left exactly as it was (no move,
+no delete), a file already in the data folder is kept unless `overwrite=True`, and
+the `.config2py` markers and the `configs` folder config2py manages are not
+copied. Symbolic links are skipped (neither followed nor copied). Folders created
+in the data folder get the permission bits of their sources. Once the data folder
+holds the files, the fallback no longer applies. Safe to run twice (a run that
+stopped part way is finished by the next one).
+
+* **Parameters:**
+  * **app_name** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – The app’s name.
+  * **dry_run** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Report what would be copied, copy nothing, create nothing.
+  * **overwrite** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Replace files that already exist in the data folder.
+* **Return type:**
+  [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]
+* **Returns:**
+  The relative paths copied (or that would be, for `dry_run`), sorted.
+
 ### config2py.util.owner_only_opener(path, flags, , follow_symlinks=None, dir_fd=None)
 
 An `opener` for `open` that creates (or re-tightens) `path` as `0o600`.
@@ -4719,7 +4709,7 @@ POSIX only (`None` elsewhere); a missing folder is `None` too.
 
 # About this build
 
-This documentation was built on **2026-12-06 05:27 UTC** from commit <a href="https://github.com/i2mint/config2py/commit/b0a45af9f25afc08dd83f53e1a5e0651c7c453ca"><code>b0a45af</code></a> on branch <code>master</code>, for **config2py 0.1.87** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-07 06:35 UTC** from commit <a href="https://github.com/i2mint/config2py/commit/f1c98ad7b3f6c1179b9fc0f78c0bb48ce5273915"><code>f1c98ad</code></a> on branch <code>master</code>, for **config2py 0.1.88** (from <code>pyproject.toml</code>).
 
 #### NOTE
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -4728,7 +4718,7 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 |                     |                                                                                                                                                         |
 |---------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Commit              | <a href="https://github.com/i2mint/config2py/commit/b0a45af9f25afc08dd83f53e1a5e0651c7c453ca"><code>b0a45af9f25afc08dd83f53e1a5e0651c7c453ca</code></a> |
+| Commit              | <a href="https://github.com/i2mint/config2py/commit/f1c98ad7b3f6c1179b9fc0f78c0bb48ce5273915"><code>f1c98ad7b3f6c1179b9fc0f78c0bb48ce5273915</code></a> |
 | Branch              | <code>master</code>                                                                                                                                     |
 | Tags at this commit | none                                                                                                                                                    |
 | Working tree        | clean                                                                                                                                                   |
@@ -4739,9 +4729,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 |              |                                                                                            |
 |--------------|--------------------------------------------------------------------------------------------|
 | Repository   | <code>i2mint/config2py</code>                                                              |
-| Run          | <a href="https://github.com/i2mint/config2py/actions/runs/47613096686">47613096686</a>     |
+| Run          | <a href="https://github.com/i2mint/config2py/actions/runs/47764811572">47764811572</a>     |
 | Ref          | <code>refs/heads/master</code>                                                             |
-| Event commit | <code>b0a45af9f25afc08dd83f53e1a5e0651c7c453ca</code> (in the history of the built commit) |
+| Event commit | <code>f1c98ad7b3f6c1179b9fc0f78c0bb48ce5273915</code> (in the history of the built commit) |
 
 ## Tools
 
@@ -4766,13 +4756,13 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/config2py/0.1.87/">0.1.87</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/config2py/0.1.88/">0.1.88</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/config2py && cd config2py
-git checkout b0a45af9f25afc08dd83f53e1a5e0651c7c453ca
+git checkout f1c98ad7b3f6c1179b9fc0f78c0bb48ce5273915
 pip install "epythet==0.2.26"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

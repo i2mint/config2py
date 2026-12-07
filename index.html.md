@@ -342,7 +342,8 @@ assert database == {"key": "value"}
 * `ask_user_for_input`: Ask the user for input, optionally masking, validating and transforming the input. By default it masks prompts that look like they ask for a secret.
 * `get_app_folder`: Returns the full path of a directory suitable for storing application-specific data for a given app name and folder kind (config, data, cache, state, runtime).
 * `get_app_config_folder`: Specialized version of `get_app_folder` for configuration files.
-* `get_app_data_folder`: Specialized version of `get_app_folder` for application data.
+* `get_app_data_folder`: Specialized version of `get_app_folder` for application data. Before 0.1.41 it returned the app’s *config* folder, so when the data folder is empty and the config folder of the same name holds files, it returns that old folder instead, with one `FutureWarning` per app (set `CONFIG2PY_LEGACY_DATA_FALLBACK=0` or pass `legacy_fallback=False` to switch this off).
+* `migrate_app_data_folder`: `migrate_app_data_folder("my_app")` copies those files from the old config folder to the data folder. It copies only (nothing is moved or deleted), keeps files already in the data folder unless `overwrite=True`, and takes `dry_run=True`.
 * `get_configs_local_store`: Get a local store (mapping interface of local files) of configs for a given app or package name
 * `configs`: A default store instance for configs, defaulting to a local store under a default configuration local directory.
 
@@ -352,11 +353,19 @@ assert database == {"key": "value"}
 
 <!-- no-test -->
 ```python
-AppData("myapp")                                  # per-user (the default, unchanged)
-AppData("myapp", scope="system")                  # a daemon: /etc/myapp, /var/lib/myapp, /var/log/myapp ...
-AppData("myapp", scope="project", root=repo_dir)  # inside a repo: <repo>/.myapp/<kind> (one folder to gitignore)
-AppData("myapp", env_override="MYAPP_DIR")        # a variable (e.g. in a systemd unit) puts every kind under <MYAPP_DIR>/<kind>
-AppData("myapp", native=True)                     # per-user, where the platform says (needs the `native` extra, i.e. platformdirs)
+AppData("myapp")  # per-user (the default, unchanged)
+AppData(
+    "myapp", scope="system"
+)  # a daemon: /etc/myapp, /var/lib/myapp, /var/log/myapp ...
+AppData(
+    "myapp", scope="project", root=repo_dir
+)  # inside a repo: <repo>/.myapp/<kind> (one folder to gitignore)
+AppData(
+    "myapp", env_override="MYAPP_DIR"
+)  # a variable (e.g. in a systemd unit) puts every kind under <MYAPP_DIR>/<kind>
+AppData(
+    "myapp", native=True
+)  # per-user, where the platform says (needs the `native` extra, i.e. platformdirs)
 ```
 
 The table of locations is in `config2py.scopes`; `scoped_app_folder` answers without creating anything. Choices recorded: the per-user default stays as is (macOS keeps XDG, so existing apps keep finding their files) and `platformdirs` is opt-in (`native=True`), not a new dependency.
