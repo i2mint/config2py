@@ -148,7 +148,9 @@ def test_a_subpath_app_name_works(home):
     config, _ = home
     _write(config / "slang" / "data")
     with pytest.warns(FutureWarning):
-        assert get_app_data_folder("slang/data") == str(config / "slang" / "data")
+        assert os.path.normpath(get_app_data_folder("slang/data")) == str(
+            config / "slang" / "data"
+        )
 
 
 # -- the migration helper ----------------------------------------------------
