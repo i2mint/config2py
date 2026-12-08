@@ -97,11 +97,23 @@ def _absolute_env(name: str) -> str | None:
     return os.path.expanduser(value) if value else None
 
 
-def _systemd_folder(folder_kind: str) -> str | None:
-    """The first absolute entry of the variable systemd sets for ``folder_kind`` (a
-    colon-separated list, on every host), if any."""
-    first = (os.environ.get(SYSTEMD_VARS[folder_kind]) or "").split(":")[0].strip()
-    return first if posixpath.isabs(first) else None
+def _systemd_folder(folder_kind: str, app_name: str) -> str | None:
+    """The folder systemd gave ``app_name`` for ``folder_kind``, if any.
+
+    The variable is a colon-separated list of absolute paths, one per directory the
+    service asked for: the entry named after the app, else the first (so two apps of one
+    service, each named in the list, never share a folder).
+
+    >>> import os
+    >>> os.environ["STATE_DIRECTORY"] = "/var/lib/svc-a:/var/lib/svc-b"
+    >>> _systemd_folder("data", "svc-b"), _systemd_folder("data", "other")
+    ('/var/lib/svc-b', '/var/lib/svc-a')
+    >>> del os.environ["STATE_DIRECTORY"]
+    """
+    raw = os.environ.get(SYSTEMD_VARS[folder_kind]) or ""
+    entries = [e.strip() for e in raw.split(":") if posixpath.isabs(e.strip())]
+    named = [e for e in entries if posixpath.basename(e.rstrip("/")) == app_name]
+    return (named or entries or [None])[0]
 
 
 def override_base(env_override: str | None) -> str | None:
@@ -138,7 +150,7 @@ def scoped_app_folder(
         )
     if scope == "system":
         plat = _platform(platform)
-        if plat != "win32" and (given := _systemd_folder(folder_kind)):
+        if plat != "win32" and (given := _systemd_folder(folder_kind, app_name)):
             return given
         if plat == "win32":
             given = (os.environ.get("PROGRAMDATA") or "").strip()

@@ -160,3 +160,25 @@ def test_appdata_refuses_a_bad_scope_at_construction():
         AppData("demo", scope="project")
     with pytest.raises(ValueError, match="scope"):
         AppData("demo", scope="cloud")
+
+
+def test_several_systemd_folders_go_each_to_its_app_never_the_first_to_all():
+    """systemd lists one folder per directory the service asked for: with several, an app
+    named in the list gets its own, not the first."""
+    plat = "linux"
+    with patch.dict(os.environ, {"STATE_DIRECTORY": "/var/lib/svc-a:/var/lib/svc-b"}):
+        a = scoped_app_folder("svc-a", "data", scope="system", platform=plat)
+        b = scoped_app_folder("svc-b", "data", scope="system", platform=plat)
+    assert (a, b) == ("/var/lib/svc-a", "/var/lib/svc-b")
+
+
+def test_appdata_keeps_the_project_folder_it_was_given_after_a_chdir(tmp_path, monkeypatch):
+    """A relative root is the project folder at construction, not of a later chdir."""
+    (tmp_path / "proj").mkdir()
+    (tmp_path / "elsewhere").mkdir()
+    monkeypatch.chdir(tmp_path / "proj")
+    data = AppData("demo", scope="project", root=".")
+    before = data.app_folder()
+    monkeypatch.chdir(tmp_path / "elsewhere")
+    assert data.app_folder() == before
+    assert str(before).startswith(str(tmp_path / "proj"))

@@ -1254,13 +1254,17 @@ def get_app_data_folder(
     rule = _legacy_rule(legacy_fallback) if folder_kind == "data" else None
     if rule is not None:
         old = get_app_folder(app_name, ensure_exists=False, folder_kind="config")
-        # sticky within a process: once a legacy folder was chosen, keep it
-        chosen = _legacy_choice.get((app_name, new))
+        # The built-in rule's choice is sticky within a process: once a legacy folder
+        # was chosen, keep it. A caller's own rule is asked every time, so a choice the
+        # built-in rule made never overrides it.
+        sticky = rule is _default_legacy_rule
+        chosen = _legacy_choice.get((app_name, new)) if sticky else None
         if chosen is None:
             chosen = rule(new, old)
         if chosen is not None and chosen != new:
             old = chosen
-            _legacy_choice[(app_name, new)] = old
+            if sticky:
+                _legacy_choice[(app_name, new)] = old
             if (app_name, old) not in _warned_legacy_folders:
                 import warnings
 
@@ -1633,7 +1637,9 @@ class AppData:
         self.app_name = app_name
         self.package_name = package_name or app_name
         self.seed_data_dir = seed_data_dir
-        self.scope, self.root = scope, root
+        # a relative root is the project folder of now, not of a later chdir
+        self.scope = scope
+        self.root = None if root is None else os.path.abspath(os.fspath(root))
         self.env_override, self.native = env_override, native
         if self._is_scoped or root is not None:
             self._validate_location()
