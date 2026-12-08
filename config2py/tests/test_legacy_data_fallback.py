@@ -361,3 +361,16 @@ def test_the_callable_is_not_consulted_for_other_folder_kinds(home):
         "app", folder_kind="cache", legacy_fallback=lambda n, o: called.append(1)
     )
     assert called == []
+
+
+def test_a_callers_rule_is_always_asked_even_after_the_built_in_rule_chose(home):
+    """The built-in rule's choice is sticky in a process, but never overrides a caller's
+    own rule, as the docstring says ("a callable replaces the built-in rule")."""
+    config, data = home
+    _write(config / "demoapp")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        assert get_app_data_folder("demoapp") == str(config / "demoapp")
+    assert get_app_data_folder("demoapp", legacy_fallback=lambda n, o: None) == str(
+        data / "demoapp"
+    )
