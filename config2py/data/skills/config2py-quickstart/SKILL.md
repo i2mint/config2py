@@ -78,7 +78,7 @@ del os.environ["DB_URL"]
 
 ## Ask the user once, remember the answer
 
-`user_gettable(save_to=...)` is a mapping that prompts for any key and saves non-empty answers into `save_to` (any `MutableMapping`, or a `(key, value)` function). Put it last in a source list, after the store it saves to. `user_asker` is swapped here so the example runs unattended.
+`user_gettable(save_to=...)` is a mapping that prompts for any key and saves non-empty answers that its `val_is_valid` accepts into `save_to` (any `MutableMapping`, or a `(key, value)` function). A `val_is_valid` given to `get_config` does not decide what is saved: give it to both. Put it last in a source list, after the store it saves to. `user_asker` is swapped here so the example runs unattended.
 
 ```python
 from config2py import get_config, user_gettable
