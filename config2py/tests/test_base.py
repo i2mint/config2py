@@ -344,6 +344,30 @@ def test_user_gettable_never_saves_an_empty_answer():
     assert store == {}
 
 
+def test_user_gettable_checks_an_answer_once():
+    checked = []
+
+    def check(v):
+        checked.append(v)
+        return True
+
+    source = user_gettable({}, user_asker=_constant_asker("V"), val_is_valid=check)
+    assert get_config("KEY", [source]) == "V"
+    assert checked == ["V"]
+
+
+@pytest.mark.parametrize("save_to", [None, {}])
+def test_an_error_of_the_check_is_not_taken_for_a_missing_key(save_to):
+    source = user_gettable(
+        save_to,
+        user_asker=_constant_asker("nodash"),
+        val_is_valid=lambda v: v.split("-")[1] == "x",
+    )
+    with pytest.raises(IndexError):
+        get_config("KEY", [source], default="default")
+    assert not save_to
+
+
 @pytest.mark.parametrize("invalid", [None, ""])
 def test_val_is_valid_applies_to_containers(invalid):
     sources = [{"k": invalid}, {"k": "value"}]

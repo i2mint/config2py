@@ -216,8 +216,8 @@ def get_config(
     >>> get_config('foo', [{'foo': ''}, {'foo': 'bar'}], val_is_valid=bool)
     'bar'
 
-    Each function source is called at most once per lookup, so a source that asks the
-    user, or fetches over the network, does so once.
+    Each function in ``sources`` is called at most once per lookup, so a source that
+    asks the user, or fetches over the network, does so once.
 
     Finally, we have ``egress : Callable[[KT, TT], VT]``.
     This is a function that takes a key and a value, and
@@ -661,6 +661,23 @@ def ask_user_for_key(
     return val
 
 
+@dataclass
+class _SavingGettableContainer(FuncBasedGettableContainer):
+    """A ``FuncBasedGettableContainer`` that saves the (non-empty) values it accepts."""
+
+    saver: KTSaver | None = None
+
+    def __getitem__(self, k: KT) -> VT:
+        """Return the value computed for ``k``, saved if it is valid and not empty."""
+        v = super().__getitem__(k)
+        if self.saver is not None and is_not_empty(v):
+            try:
+                self.saver(k, v)
+            except self.config_not_found_exceptions as e:
+                raise KeyError(k) from e
+        return v
+
+
 def user_gettable(
     save_to: SaveTo = None,
     *,
@@ -687,9 +704,9 @@ def user_gettable(
         val_is_valid: A function that takes a value (the output of ``egress``, if
             given) and returns a boolean. If it returns ``False``, the key is treated
             as not found (a ``KeyError`` here, the next source or the ``default`` in
-            ``get_config``). The user is not asked again until the next lookup. When
-            there is a ``save_to``, it is called before saving and again on the way
-            out, so it should give the same answer twice.
+            ``get_config``). The user is not asked again until the next lookup.
+            Note that a ``val_is_valid`` given to ``get_config`` does not decide what
+            is saved here: give it to both.
         config_not_found_exceptions: The exceptions that mean "the user gave no
             value": the key is then treated as not found, and ``get_config`` moves
             on (or returns its ``default``). Defaults to
@@ -750,18 +767,14 @@ def user_gettable(
                 f"Nobody to ask for a value ({type(error).__name__})"
             ) from error
 
-    def is_worth_saving(val) -> bool:
-        return is_not_empty(val) and val_is_valid(val)
-
     getter = ask_user_for_key(
         prompt_template=prompt_template,
-        save_to=save_to,
-        save_condition=is_worth_saving,
         user_asker=asker_or_unavailable,
         egress=egress,
     )
-    return FuncBasedGettableContainer(
+    return _SavingGettableContainer(
         getter,
         val_is_valid=val_is_valid,
         config_not_found_exceptions=config_not_found_exceptions,
+        saver=_resolve_saver(save_to),
     )
