@@ -266,7 +266,7 @@ items["item1"] = "value"
 
 Auto-detected by extension:
 - `.json` - JSON (stdlib)
-- `.ini`, `.cfg` - INI files (stdlib)
+- `.ini`, `.cfg` - INI files (stdlib). Values are read as written: `[DEFAULT]`, when it has values, is a section like any other and `%(name)s` is not expanded. `ConfigReader` and `ConfigStore` apply both, so write a literal `%` as `%%` if they read the file too. Comments and the case of keys are not kept.
 - `.yaml`, `.yml` - YAML (if PyYAML installed)
 - `.toml` - TOML (if tomli/tomllib installed)
 

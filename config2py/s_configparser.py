@@ -274,11 +274,11 @@ class ConfigStore(ConfigParserStore):
         follow_symlinks: "bool | None" = None,
         **more_config_parser_kwargs,
     ) -> None:
-        """See the class docstring: ``source`` may be a filepath, a config string,
-        bytes, a dict, or a readable stream; ``defaults``, ``dict_type`` and
-        ``allow_no_value`` are passed on to ``ConfigParser``. With
-        ``follow_symlinks=False``, persisting refuses to write through a symlink at
-        the file's path (see https://github.com/i2mint/config2py/issues/45).
+        """See the class docstring: ``source`` may be a filepath (a ``str`` or an
+        ``os.PathLike``), a config string, bytes, a dict, or a readable stream;
+        ``defaults``, ``dict_type`` and ``allow_no_value`` are passed on to
+        ``ConfigParser``. With ``follow_symlinks=False``, persisting refuses to write
+        through a symlink at the file's path (see https://github.com/i2mint/config2py/issues/45).
 
         Note: a filepath that doesn't exist is silently skipped (the semantics of
         ``ConfigParser.read``), giving an empty config, which is what lets
@@ -305,6 +305,9 @@ class ConfigStore(ConfigParserStore):
         elif isinstance(source, dict):
             self.read_dict(source)
             source_kind = "dict"
+        elif isinstance(source, _os.PathLike):
+            self._read_filepaths(source)
+            source_kind = "filepath"
         elif hasattr(source, "read"):
             self.read_file(source)
             source_kind = "stream"

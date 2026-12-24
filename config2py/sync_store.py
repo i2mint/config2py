@@ -231,12 +231,18 @@ try:
     import io
 
     def _ini_loader(content: str) -> dict:
-        parser = ConfigParser()
+        """The sections as written, so that they can be written back: values are not
+        interpolated, and the defaults (if any) are apart, not merged into the others.
+        """
+        parser = ConfigParser(interpolation=None)
         parser.read_string(content)
-        return {section: dict(parser[section]) for section in parser.sections()}
+        defaults = dict(parser.defaults())
+        parser.defaults().clear()  # else each section shows them as its own
+        sections = {section: dict(parser[section]) for section in parser.sections()}
+        return {parser.default_section: defaults, **sections} if defaults else sections
 
     def _ini_dumper(data: dict) -> str:
-        parser = ConfigParser()
+        parser = ConfigParser(interpolation=None)
         for section, values in data.items():
             parser[section] = values
         output = io.StringIO()
@@ -417,6 +423,14 @@ class FileStore(SyncStore):
     A SyncStore backed by a file with automatic format detection.
 
     Supports nested key paths for working with specific sections.
+
+    The values of an ini file (``.ini``, ``.cfg``) are read as written: ``[DEFAULT]``,
+    when it has values, is a section like any other, and ``%(name)s`` is not expanded, so that a write keeps
+    them (but not the comments, the layout, or the case of the keys). Use
+    ``ConfigReader`` or ``ConfigStore`` to read them with the defaults and expansions of
+    ``configparser``, and write a literal ``%`` as ``%%`` if anything reads the file
+    that way. (Up to 0.1.91, they were read with the defaults and expansions, and
+    a write lost the originals.)
 
     Args:
         filepath: Path to file (supports ~ expansion)
