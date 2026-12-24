@@ -565,18 +565,9 @@ register_codec(".tab", encoder=_tsv_encoder, decoder=_tsv_decoder)
 
 
 # INI/CFG - ConfigParser format
-def _ini_parser() -> ConfigParser:
-    """A parser that keeps the text of an INI file, so that it can be encoded back.
-
-    Values are not interpolated, and ``[DEFAULT]`` is a section like any other (no
-    section can be named ``""``), not merged into the others.
-    """
-    return ConfigParser(interpolation=None, default_section="")
-
-
 def _ini_encoder(obj: dict) -> bytes:
     """Encode dict to INI format."""
-    config = _ini_parser()
+    config = ConfigParser(interpolation=None)
     for section, values in obj.items():
         config[section] = {k: str(v) for k, v in values.items()}
     output = io.StringIO()
@@ -585,10 +576,14 @@ def _ini_encoder(obj: dict) -> bytes:
 
 
 def _ini_decoder(data: bytes) -> dict[str, dict[str, str]]:
-    """Decode INI format to nested dict: the values as written, ``[DEFAULT]`` apart."""
-    config = _ini_parser()
+    """Decode INI format to nested dict, as written, so that it can be encoded back:
+    values are not interpolated, and the defaults (if any) are apart, not merged."""
+    config = ConfigParser(interpolation=None)
     config.read_string(data.decode("utf-8"))
-    return {section: dict(config[section]) for section in config.sections()}
+    defaults = dict(config.defaults())
+    config.defaults().clear()  # else each section shows them as its own
+    sections = {section: dict(config[section]) for section in config.sections()}
+    return {config.default_section: defaults, **sections} if defaults else sections
 
 
 register_codec(".ini", encoder=_ini_encoder, decoder=_ini_decoder)

@@ -230,21 +230,19 @@ try:
     from configparser import ConfigParser
     import io
 
-    def _ini_parser() -> ConfigParser:
-        """A parser that keeps the text of an ini file, so that it can be written back.
-
-        Values are not interpolated, and ``[DEFAULT]`` is a section like any other (no
-        section can be named ``""``), not merged into the others.
-        """
-        return ConfigParser(interpolation=None, default_section="")
-
     def _ini_loader(content: str) -> dict:
-        parser = _ini_parser()
+        """The sections as written, so that they can be written back: values are not
+        interpolated, and the defaults (if any) are apart, not merged into the others.
+        """
+        parser = ConfigParser(interpolation=None)
         parser.read_string(content)
-        return {section: dict(parser[section]) for section in parser.sections()}
+        defaults = dict(parser.defaults())
+        parser.defaults().clear()  # else each section shows them as its own
+        sections = {section: dict(parser[section]) for section in parser.sections()}
+        return {parser.default_section: defaults, **sections} if defaults else sections
 
     def _ini_dumper(data: dict) -> str:
-        parser = _ini_parser()
+        parser = ConfigParser(interpolation=None)
         for section, values in data.items():
             parser[section] = values
         output = io.StringIO()
@@ -426,10 +424,12 @@ class FileStore(SyncStore):
 
     Supports nested key paths for working with specific sections.
 
-    An ini file (``.ini``, ``.cfg``) is read as it is written: ``[DEFAULT]`` is a section
-    like any other, and ``%(name)s`` is not expanded, so that a write changes only what
-    you changed. Use ``ConfigReader`` or ``ConfigStore`` to read it with the defaults and
-    the expansions of ``configparser``.
+    The values of an ini file (``.ini``, ``.cfg``) are read as written: ``[DEFAULT]`` is
+    a section like any other, and ``%(name)s`` is not expanded, so that a write keeps
+    them (but not the comments, the layout, or the case of the keys). Use
+    ``ConfigReader`` or ``ConfigStore`` to read them with the defaults and expansions of
+    ``configparser``, and write a literal ``%`` as ``%%`` if anything reads the file
+    that way.
 
     Args:
         filepath: Path to file (supports ~ expansion)

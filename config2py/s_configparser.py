@@ -275,10 +275,10 @@ class ConfigStore(ConfigParserStore):
         **more_config_parser_kwargs,
     ) -> None:
         """See the class docstring: ``source`` may be a filepath (a ``str`` or an
-        ``os.PathLike``), a config string, bytes, a dict, or a readable stream; ``defaults``, ``dict_type`` and
-        ``allow_no_value`` are passed on to ``ConfigParser``. With
-        ``follow_symlinks=False``, persisting refuses to write through a symlink at
-        the file's path (see https://github.com/i2mint/config2py/issues/45).
+        ``os.PathLike``), a config string, bytes, a dict, or a readable stream;
+        ``defaults``, ``dict_type`` and ``allow_no_value`` are passed on to
+        ``ConfigParser``. With ``follow_symlinks=False``, persisting refuses to write
+        through a symlink at the file's path (see https://github.com/i2mint/config2py/issues/45).
 
         Note: a filepath that doesn't exist is silently skipped (the semantics of
         ``ConfigParser.read``), giving an empty config, which is what lets

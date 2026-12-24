@@ -139,7 +139,7 @@ assert json.load(open(path)) == {
 }
 ```
 
-An ini file opened this way is read as written: `[DEFAULT]` is a section like any other and `%(name)s` is not expanded. Use `ConfigReader` or `ConfigStore` (below) for the defaults and expansions of `configparser`.
+The values of an ini file opened this way are read as written: `[DEFAULT]` is a section like any other and `%(name)s` is not expanded (comments and the case of keys are not kept). Use `ConfigReader` or `ConfigStore` (below) for the defaults and expansions of `configparser`, and write a literal `%` as `%%` if they read the file too.
 
 `key_path` also takes a dotted path (`"app.settings"`) or a tuple. Use `register_extension(".ext", loader, dumper)` to add a format, and `SyncStore(loader, dumper)` to back the mapping with anything else.
 

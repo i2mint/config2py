@@ -56,9 +56,23 @@ def test_file_store_can_edit_the_defaults(ini_file):
     assert ConfigReader(str(ini_file))["paths"]["data"] == "/opt/data"
 
 
+def test_file_store_keeps_an_escaped_percent_sign(ini_file):
+    FileStore(ini_file, key_path="server")["load"] = "50%% of max"
+    assert ConfigReader(str(ini_file))["server"]["load"] == "50% of max"
+
+
 def test_file_store_takes_any_percent_sign(ini_file):
     FileStore(ini_file, key_path="server")["load"] = "50% of max"
     assert FileStore(ini_file)["server"] == {"port": "80", "load": "50% of max"}
+
+
+def test_a_repeated_default_block_is_one_section(tmp_path):
+    text = "[DEFAULT]\na = 1\n[s]\nx = 1\n[DEFAULT]\nb = 2\n"
+    path = tmp_path / "app.ini"
+    path.write_text(text, encoding="utf-8")
+    expected = {"DEFAULT": {"a": "1", "b": "2"}, "s": {"x": "1"}}
+    assert dict(FileStore(path)) == expected
+    assert codecs.decode_by_extension("app.ini", text.encode()) == expected
 
 
 def test_a_file_without_defaults_lists_only_its_sections(tmp_path):
