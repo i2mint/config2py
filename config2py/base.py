@@ -211,7 +211,13 @@ def get_config(
     continue. This is what the ``val_is_valid`` argument is for. It is a function
     that takes a value and returns a boolean. If it returns ``False``, the search
     will continue. If it returns ``True``, the search will stop and the value will
-    be returned.
+    be returned. The check applies to every source, functions and containers alike:
+
+    >>> get_config('foo', [{'foo': ''}, {'foo': 'bar'}], val_is_valid=bool)
+    'bar'
+
+    Each function source is called at most once per lookup, so a source that asks the
+    user, or fetches over the network, does so once.
 
     Finally, we have ``egress : Callable[[KT, TT], VT]``.
     This is a function that takes a key and a value, and
@@ -249,8 +255,11 @@ def get_config(
         )
         get_config_.sources = sources
         return get_config_
-    chain_map = sources_chainmap(sources, val_is_valid, config_not_found_exceptions)
-    value = chain_map.get(key, not_found)
+    # A list, so that an unusable source is reported even if an earlier one has the key
+    containers = list(
+        gettable_containers(sources, val_is_valid, config_not_found_exceptions)
+    )
+    value = _first_value(key, containers, default=not_found)
     if value is not_found:
         if default is no_default:
             raise ConfigNotFound(f"Could not find config for key: {key}")
@@ -393,15 +402,87 @@ class FuncBasedGettableContainer:
         )
 
 
+@dataclass
+class _CheckedContainer:
+    """A view of ``source`` in which the keys whose value isn't valid don't exist.
+
+    >>> c = _CheckedContainer({'a': 1, 'b': None}, lambda x: x is not None)
+    >>> c['a'], 'b' in c, list(c)
+    (1, False, ['a'])
+    """
+
+    source: GettableContainer
+    val_is_valid: Callable[[VT], bool]
+
+    def __getitem__(self, k: KT) -> VT:
+        """Return the value stored under ``k``, if it is valid."""
+        v = _get_item(self.source, k)
+        if not self.val_is_valid(v):
+            raise KeyError(k)  # no value in the message: see FuncBasedGettableContainer
+        return v
+
+    def __contains__(self, k: KT) -> bool:
+        """Return whether ``k`` has a valid value."""
+        try:
+            self[k]
+        except KeyError:
+            return False
+        else:
+            return True
+
+    def __iter__(self):
+        """Iterate over the keys that have a valid value."""
+        return (k for k in self.source if k in self)
+
+
+def _get_item(container: GettableContainer, key: KT) -> VT:
+    """``container[key]`` if ``key in container``, else a ``KeyError``.
+
+    Containers that answer ``in`` by computing the value are only asked for the value,
+    so that it's computed once. The others are asked ``in`` first, since not all of them
+    raise a ``KeyError`` on a missing key (``list``), or leave the container unchanged
+    (``defaultdict``).
+    """
+    computes_value_to_test_membership = isinstance(
+        container, (FuncBasedGettableContainer, _CheckedContainer)
+    )
+    if computes_value_to_test_membership or key in container:
+        return container[key]
+    raise KeyError(key)
+
+
+def _first_value(key: KT, containers: Iterable[GettableContainer], *, default: VT):
+    """The value of ``key`` in the first container that has it, or ``default``.
+
+    Like ``ChainMap(*containers).get(key, default)``, which looks a key up twice (once
+    for ``in``, once for the value) in the container that has it.
+    """
+    for container in containers:
+        try:
+            return _get_item(container, key)
+        except KeyError:
+            continue
+    return default
+
+
 def gettable_containers(
     sources: Sources,
-    val_is_valid: Callable[[VT], bool] = always_true,
+    val_is_valid: Callable[[VT], bool] | None = always_true,
     config_not_found_exceptions: Exceptions = DFLT_CONFIG_NOT_FOUND_EXCEPTIONS,
 ) -> Iterable[GettableContainer]:
-    """Convert an iterable of sources into ``GettableContainers``"""
+    """Convert an iterable of sources into ``GettableContainers``.
+
+    A value that ``val_is_valid`` rejects is treated as missing, whether it comes from a
+    function or from a container (``None`` means no check).
+    """
+    if val_is_valid is None:
+        val_is_valid = always_true
     for src in sources:
         if isinstance(src, GettableContainer):
-            yield src
+            if val_is_valid is always_true:
+                yield src
+            else:
+                yield _CheckedContainer(src, val_is_valid)
         elif isinstance(src, Callable):
             yield FuncBasedGettableContainer(
                 src,
@@ -416,12 +497,20 @@ def gettable_containers(
 
 def sources_chainmap(
     sources: Sources,
-    val_is_valid: Callable[[VT], bool] = always_true,
+    val_is_valid: Callable[[VT], bool] | None = always_true,
     config_not_found_exceptions: Exceptions = DFLT_CONFIG_NOT_FOUND_EXCEPTIONS,
 ) -> ChainMap:
-    """Create a ``ChainMap`` from a list of sources"""
-    sources = gettable_containers(sources, val_is_valid, config_not_found_exceptions)
-    return ChainMap(*gettable_containers(sources))
+    """Create a ``ChainMap`` from a list of sources.
+
+    The values that ``val_is_valid`` rejects are not in it:
+
+    >>> chain = sources_chainmap([{'a': ''}, {'a': 1, 'b': ''}], val_is_valid=bool)
+    >>> chain['a'], 'b' in chain
+    (1, False)
+    """
+    return ChainMap(
+        *gettable_containers(sources, val_is_valid, config_not_found_exceptions)
+    )
 
 
 KTSaver = Callable[[KT, VT], Any]
@@ -587,15 +676,20 @@ def user_gettable(
     Args:
         save_to: Where to save the user's response: a ``MutableMapping`` (or
             anything with a ``__setitem__``), or a ``(key, value)`` saver function.
-            If ``None``, the user's response is not saved.
+            If ``None``, the user's response is not saved. An empty response, or one
+            that ``val_is_valid`` rejects, is never saved.
         prompt_template: A template string to prompt the user with. It should
             contain a placeholder for the key, e.g. ``"Enter a value for {}: "``.
         egress: A function to apply to the user's response before returning it.
             This can be used to validate the response, for example.
         user_asker: A function that asks the user for input. It should take a
             prompt string and return the user's response.
-        val_is_valid: A function that takes a value and returns a boolean. If it
-            returns ``False``, the user will be asked for a new value.
+        val_is_valid: A function that takes a value (the output of ``egress``, if
+            given) and returns a boolean. If it returns ``False``, the key is treated
+            as not found (a ``KeyError`` here, the next source or the ``default`` in
+            ``get_config``). The user is not asked again until the next lookup. When
+            there is a ``save_to``, it is called before saving and again on the way
+            out, so it should give the same answer twice.
         config_not_found_exceptions: The exceptions that mean "the user gave no
             value": the key is then treated as not found, and ``get_config`` moves
             on (or returns its ``default``). Defaults to
@@ -656,9 +750,13 @@ def user_gettable(
                 f"Nobody to ask for a value ({type(error).__name__})"
             ) from error
 
+    def is_worth_saving(val) -> bool:
+        return is_not_empty(val) and val_is_valid(val)
+
     getter = ask_user_for_key(
         prompt_template=prompt_template,
         save_to=save_to,
+        save_condition=is_worth_saving,
         user_asker=asker_or_unavailable,
         egress=egress,
     )

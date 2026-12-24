@@ -1,13 +1,19 @@
 """Tests for ``config2py.base``: ``save_to`` dispatch and leak-free ``KeyError``s."""
 
+import os
+from collections import defaultdict
+
 import pytest
 
 from config2py.base import (
     LEGACY_CONFIG_NOT_FOUND_EXCEPTIONS,
     FuncBasedGettableContainer,
     ask_user_for_key,
+    get_config,
+    sources_chainmap,
     user_gettable,
 )
+from config2py.errors import ConfigNotFound
 
 # A stand-in for a credential. Used to assert that a rejected value (or the upstream
 # exception text that echoes it) never reaches an error message.
@@ -307,3 +313,106 @@ def test_user_prompt_validation_errors_propagate():
     src = user_gettable(user_asker=_constant_asker("x"), egress=egress)
     with pytest.raises(ValueError, match="bad value"):
         get_config("k", [{}, src], default="d")
+
+
+# --------------------------------------------------------------------------------
+# val_is_valid: applies to every source, and before saving
+
+
+def test_user_gettable_does_not_save_an_answer_that_is_not_valid():
+    store = {}
+    answers = iter(["oops", "sk-good"])
+    source = user_gettable(
+        save_to=store,
+        user_asker=lambda prompt: next(answers),
+        val_is_valid=lambda v: v.startswith("sk-"),
+    )
+    get = get_config(sources=[store, source], default=None)
+
+    assert get("KEY") is None
+    assert store == {}
+    assert get("KEY") == "sk-good"  # asked again, not found in the store
+    assert store == {"KEY": "sk-good"}
+
+
+def test_user_gettable_never_saves_an_empty_answer():
+    store = {}
+    source = user_gettable(
+        save_to=store, user_asker=_constant_asker(""), val_is_valid=lambda v: True
+    )
+    assert source["KEY"] == ""
+    assert store == {}
+
+
+@pytest.mark.parametrize("invalid", [None, ""])
+def test_val_is_valid_applies_to_containers(invalid):
+    sources = [{"k": invalid}, {"k": "value"}]
+    assert get_config("k", sources) == invalid
+    assert get_config("k", sources, val_is_valid=bool) == "value"
+    with pytest.raises(ConfigNotFound):
+        get_config("k", sources[:1], val_is_valid=bool)
+
+
+def test_val_is_valid_applies_to_environment_variables(monkeypatch):
+    monkeypatch.setenv("SOME_CONFIG2PY_TEST_KEY", "")
+    sources = [os.environ, {"SOME_CONFIG2PY_TEST_KEY": "value"}]
+    value = get_config("SOME_CONFIG2PY_TEST_KEY", sources, val_is_valid=bool)
+    assert value == "value"
+
+
+def test_val_is_valid_none_means_no_check():
+    assert get_config("k", [{"k": ""}], val_is_valid=None) == ""
+    assert get_config("k", [lambda k: ""], val_is_valid=None) == ""
+
+
+def test_sources_chainmap_leaves_out_the_values_that_are_not_valid():
+    chain = sources_chainmap([{"a": None, "b": 2}, {"a": 1}], lambda v: v is not None)
+    assert dict(chain) == {"a": 1, "b": 2}
+
+
+# --------------------------------------------------------------------------------
+# one lookup per source
+
+
+class _CountedMapping(dict):
+    """A dict that counts how many times a value was fetched."""
+
+    n_fetched = 0
+
+    def __getitem__(self, k):
+        self.n_fetched += 1
+        return super().__getitem__(k)
+
+
+@pytest.mark.parametrize("val_is_valid", [None, bool])
+def test_get_config_calls_each_source_once(val_is_valid):
+    asked, computed = [], []
+
+    def asker(prompt):
+        asked.append(prompt)
+        return "answer"
+
+    def not_here(k):
+        computed.append(k)
+        raise KeyError(k)
+
+    counted = _CountedMapping(k="value")
+    sources = [not_here, user_gettable(user_asker=asker), counted]
+
+    assert get_config("k", sources, val_is_valid=val_is_valid) == "answer"
+    assert (len(computed), len(asked), counted.n_fetched) == (1, 1, 0)
+    assert get_config("k", sources[2:], val_is_valid=val_is_valid) == "value"
+    assert counted.n_fetched == 1
+
+
+def test_get_config_asks_a_container_whether_it_has_the_key():
+    """Not all containers raise a KeyError on a missing key."""
+    made = defaultdict(lambda: "made up")
+    assert get_config("k", [made, ["a", "list"], {"k": "value"}]) == "value"
+    assert get_config("k", [made], default="default") == "default"
+    assert made == {}
+
+
+def test_get_config_reports_an_unusable_source_even_if_not_needed():
+    with pytest.raises(AssertionError):
+        get_config("k", [{"k": "value"}, 42])
