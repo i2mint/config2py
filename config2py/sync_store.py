@@ -230,13 +230,21 @@ try:
     from configparser import ConfigParser
     import io
 
+    def _ini_parser() -> ConfigParser:
+        """A parser that keeps the text of an ini file, so that it can be written back.
+
+        Values are not interpolated, and ``[DEFAULT]`` is a section like any other (no
+        section can be named ``""``), not merged into the others.
+        """
+        return ConfigParser(interpolation=None, default_section="")
+
     def _ini_loader(content: str) -> dict:
-        parser = ConfigParser()
+        parser = _ini_parser()
         parser.read_string(content)
         return {section: dict(parser[section]) for section in parser.sections()}
 
     def _ini_dumper(data: dict) -> str:
-        parser = ConfigParser()
+        parser = _ini_parser()
         for section, values in data.items():
             parser[section] = values
         output = io.StringIO()
@@ -417,6 +425,11 @@ class FileStore(SyncStore):
     A SyncStore backed by a file with automatic format detection.
 
     Supports nested key paths for working with specific sections.
+
+    An ini file (``.ini``, ``.cfg``) is read as it is written: ``[DEFAULT]`` is a section
+    like any other, and ``%(name)s`` is not expanded, so that a write changes only what
+    you changed. Use ``ConfigReader`` or ``ConfigStore`` to read it with the defaults and
+    the expansions of ``configparser``.
 
     Args:
         filepath: Path to file (supports ~ expansion)
