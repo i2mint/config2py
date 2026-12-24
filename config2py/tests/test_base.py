@@ -368,6 +368,32 @@ def test_an_error_of_the_check_is_not_taken_for_a_missing_key(save_to):
     assert not save_to
 
 
+def test_a_key_error_of_the_check_counts_as_not_valid():
+    def has_host(v):
+        return v["host"] is not None
+
+    good = {"host": "here"}
+    for first in ({"DB": {"port": 1}}, lambda k: {"port": 1}):
+        assert get_config("DB", [first, {"DB": good}], val_is_valid=has_host) == good
+
+
+@pytest.mark.parametrize(
+    "error, raised", [(KeyError, KeyError), (FileNotFoundError, KeyError), (ValueError,) * 2]
+)
+def test_an_error_of_the_saver(error, raised):
+    """The errors that mean "not found" do so here too; the others propagate."""
+
+    def refuse(k, v):
+        raise error("no room")
+
+    source = user_gettable(refuse, user_asker=_constant_asker("V"))
+    with pytest.raises(raised) as excinfo:
+        source["KEY"]
+    assert excinfo.type is raised
+    if raised is KeyError:
+        assert get_config("KEY", [source], default="default") == "default"
+
+
 @pytest.mark.parametrize("invalid", [None, ""])
 def test_val_is_valid_applies_to_containers(invalid):
     sources = [{"k": invalid}, {"k": "value"}]

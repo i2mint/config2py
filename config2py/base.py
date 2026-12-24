@@ -211,7 +211,8 @@ def get_config(
     continue. This is what the ``val_is_valid`` argument is for. It is a function
     that takes a value and returns a boolean. If it returns ``False``, the search
     will continue. If it returns ``True``, the search will stop and the value will
-    be returned. The check applies to every source, functions and containers alike:
+    be returned. The check applies to every source, functions and containers alike (if
+    it raises a ``KeyError``, that counts as ``False``; any other error propagates):
 
     >>> get_config('foo', [{'foo': ''}, {'foo': 'bar'}], val_is_valid=bool)
     'bar'
