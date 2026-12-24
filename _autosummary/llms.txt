@@ -2,7 +2,6 @@
 
 > Simplified reading and writing configurations from various sources and formats
 
-
 ## Pages in this subsection
 
 - [config2py](config2py.html.md): Tools to read and write configurations from various sources and formats

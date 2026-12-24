@@ -54,7 +54,7 @@ The variables systemd sets from `ConfigurationDirectory=`, `StateDirectory=`…
 * **Type:**
   The system folder of each kind, by platform
 
-### config2py.scopes.ensure_folder(folder, , scope='user', env_override=None)
+### config2py.scopes.ensure_folder(folder, `*`, scope='user', env_override=None)
 
 Create `folder` the way its scope calls for.
 
@@ -75,7 +75,7 @@ The folder `env_override` (an environment variable’s name) points at, if set.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str) | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### config2py.scopes.scoped_app_folder(app_name, folder_kind='data', , scope='user', root=None, env_override=None, native=False, platform=None)
+### config2py.scopes.scoped_app_folder(app_name, folder_kind='data', `*`, scope='user', root=None, env_override=None, native=False, platform=None)
 
 The folder of `app_name` for `folder_kind` under `scope` (see the module doc).
 

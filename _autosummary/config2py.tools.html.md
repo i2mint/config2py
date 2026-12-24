@@ -50,7 +50,7 @@ refuses to write through a link (see
 `store.validate_key` and `_data_of_obj`. `dol` is unpinned, so
 `test_secure_text_files_dol_contract` checks they still exist.
 
-### config2py.tools.extract_exports(exports, , on_missing='warn')
+### config2py.tools.extract_exports(exports, `*`, on_missing='warn')
 
 Get a dict of `{name: value}` pairs from the `name="value" pairs of unix
 export lines (that is, lines of the ``export NAME="VALUE"` format
@@ -90,7 +90,7 @@ if you want to extract exports from only a specific file (env vars are often
 placed in different linked files), or the exports are defined in a string you hold,
 then this simple parser can be useful.
 
-### config2py.tools.get_configs_local_store(config_src='/home/runner/.config/config2py/configs', , configs_name='configs', follow_symlinks=None, on_unsafe_folder='warn', kind='auto')
+### config2py.tools.get_configs_local_store(config_src='/home/runner/.config/config2py/configs', `*`, configs_name='configs', follow_symlinks=None, on_unsafe_folder='warn', kind='auto')
 
 Get the local store of configs.
 

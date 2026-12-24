@@ -42,7 +42,7 @@ storage. Supports deferred sync via context manager for batch operations.
 | [`FileStore`](#config2py.sync_store.FileStore)(filepath, \*[, key_path, loader, ...]) | A SyncStore backed by a file with automatic format detection.           |
 | [`JsonStore`](#config2py.sync_store.JsonStore)(filepath, \*[, key_path, indent, ...]) | A FileStore specialized for JSON files.                                 |
 
-### *class* config2py.sync_store.FileStore(filepath, , key_path=None, loader=None, dumper=None, mode='r', dump_kwargs=None, create_file_content=None, create_key_path_content=None, follow_symlinks=None)
+### *class* config2py.sync_store.FileStore(filepath, `*`, key_path=None, loader=None, dumper=None, mode='r', dump_kwargs=None, create_file_content=None, create_key_path_content=None, follow_symlinks=None)
 
 Bases: [`SyncStore`](#config2py.sync_store.SyncStore)
 
@@ -98,7 +98,7 @@ Supports nested key paths for working with specific sections.
 True
 ```
 
-### *class* config2py.sync_store.JsonStore(filepath, , key_path=None, indent=2, ensure_ascii=False, follow_symlinks=None, \*\*dump_kwargs)
+### *class* config2py.sync_store.JsonStore(filepath, `*`, key_path=None, indent=2, ensure_ascii=False, follow_symlinks=None, \*\*dump_kwargs)
 
 Bases: [`FileStore`](#config2py.sync_store.FileStore)
 

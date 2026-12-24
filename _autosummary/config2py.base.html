@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../_static/documentation_options.js?v=2a665092"></script>
+    <script src="../_static/documentation_options.js?v=8e1ed48b"></script>
     <script src="../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -58,7 +58,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.90" />
+  <meta name="docsearch:version" content="0.1.91" />
   
     
     <script src="../_static/searchtools.js"></script>
@@ -422,7 +422,7 @@
 <td><p>Get a config value from a list of sources</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#config2py.base.gettable_containers" title="config2py.base.gettable_containers"><code class="xref py py-obj docutils literal notranslate"><span class="pre">gettable_containers</span></code></a>(sources[, val_is_valid, ...])</p></td>
-<td><p>Convert an iterable of sources into <code class="docutils literal notranslate"><span class="pre">GettableContainers</span></code></p></td>
+<td><p>Convert an iterable of sources into <code class="docutils literal notranslate"><span class="pre">GettableContainers</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#config2py.base.is_not_empty" title="config2py.base.is_not_empty"><code class="xref py py-obj docutils literal notranslate"><span class="pre">is_not_empty</span></code></a>(val)</p></td>
 <td><p>True unless <code class="docutils literal notranslate"><span class="pre">val</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> or the empty string.</p></td>
@@ -431,7 +431,7 @@
 <td><p>True unless <code class="docutils literal notranslate"><span class="pre">x</span></code> is <code class="docutils literal notranslate"><span class="pre">None</span></code> or the empty string.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#config2py.base.sources_chainmap" title="config2py.base.sources_chainmap"><code class="xref py py-obj docutils literal notranslate"><span class="pre">sources_chainmap</span></code></a>(sources[, val_is_valid, ...])</p></td>
-<td><p>Create a <code class="docutils literal notranslate"><span class="pre">ChainMap</span></code> from a list of sources</p></td>
+<td><p>Create a <code class="docutils literal notranslate"><span class="pre">ChainMap</span></code> from a list of sources.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#config2py.base.user_gettable" title="config2py.base.user_gettable"><code class="xref py py-obj docutils literal notranslate"><span class="pre">user_gettable</span></code></a>([save_to, prompt_template, ...])</p></td>
 <td><p>Create a <code class="docutils literal notranslate"><span class="pre">GettableContainer</span></code> that asks the user for a value, optionally saving it.</p></td>
@@ -742,7 +742,14 @@ For example, a sentinel like <code class="docutils literal notranslate"><span cl
 continue. This is what the <code class="docutils literal notranslate"><span class="pre">val_is_valid</span></code> argument is for. It is a function
 that takes a value and returns a boolean. If it returns <code class="docutils literal notranslate"><span class="pre">False</span></code>, the search
 will continue. If it returns <code class="docutils literal notranslate"><span class="pre">True</span></code>, the search will stop and the value will
-be returned.</p>
+be returned. The check applies to every source, functions and containers alike (if
+it raises a <code class="docutils literal notranslate"><span class="pre">KeyError</span></code>, that counts as <code class="docutils literal notranslate"><span class="pre">False</span></code>; any other error propagates):</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">get_config</span><span class="p">(</span><span class="s1">'foo'</span><span class="p">,</span> <span class="p">[{</span><span class="s1">'foo'</span><span class="p">:</span> <span class="s1">''</span><span class="p">},</span> <span class="p">{</span><span class="s1">'foo'</span><span class="p">:</span> <span class="s1">'bar'</span><span class="p">}],</span> <span class="n">val_is_valid</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+<span class="go">'bar'</span>
+</pre></div>
+</div>
+<p>Each function in <code class="docutils literal notranslate"><span class="pre">sources</span></code> is called at most once per lookup, so a source that
+asks the user, or fetches over the network, does so once.</p>
 <p>Finally, we have <code class="docutils literal notranslate"><span class="pre">egress</span> <span class="pre">:</span> <span class="pre">Callable[[KT,</span> <span class="pre">TT],</span> <span class="pre">VT]</span></code>.
 This is a function that takes a key and a value, and
 returns a value. It is called after the value has been found, and its return
@@ -772,7 +779,9 @@ for all sorts of data sources.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="config2py.base.gettable_containers">
 <span class="sig-prename descclassname"><span class="pre">config2py.base.</span></span><span class="sig-name descname"><span class="pre">gettable_containers</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sources</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">val_is_valid</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">always_true&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config_not_found_exceptions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(&lt;class</span> <span class="pre">'KeyError'&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">&lt;class</span> <span class="pre">'LookupError'&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">&lt;class</span> <span class="pre">'FileNotFoundError'&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">&lt;class</span> <span class="pre">'config2py.errors.ConfigNotFound'&gt;)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/config2py/base.html#gettable_containers"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#config2py.base.gettable_containers" title="Link to this definition">#</a></dt>
-<dd><p>Convert an iterable of sources into <code class="docutils literal notranslate"><span class="pre">GettableContainers</span></code></p>
+<dd><p>Convert an iterable of sources into <code class="docutils literal notranslate"><span class="pre">GettableContainers</span></code>.</p>
+<p>A value that <code class="docutils literal notranslate"><span class="pre">val_is_valid</span></code> rejects is treated as missing, whether it comes from a
+function or from a container (<code class="docutils literal notranslate"><span class="pre">None</span></code> means no check).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Iterable</span></code></a>[<a class="reference internal" href="#config2py.base.GettableContainer" title="config2py.base.GettableContainer"><code class="xref py py-class docutils literal notranslate"><span class="pre">GettableContainer</span></code></a>]</span></p>
@@ -825,7 +834,13 @@ for all sorts of data sources.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="config2py.base.sources_chainmap">
 <span class="sig-prename descclassname"><span class="pre">config2py.base.</span></span><span class="sig-name descname"><span class="pre">sources_chainmap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sources</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">val_is_valid</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;function</span> <span class="pre">always_true&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config_not_found_exceptions</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">(&lt;class</span> <span class="pre">'KeyError'&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">&lt;class</span> <span class="pre">'LookupError'&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">&lt;class</span> <span class="pre">'FileNotFoundError'&gt;</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">&lt;class</span> <span class="pre">'config2py.errors.ConfigNotFound'&gt;)</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/config2py/base.html#sources_chainmap"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#config2py.base.sources_chainmap" title="Link to this definition">#</a></dt>
-<dd><p>Create a <code class="docutils literal notranslate"><span class="pre">ChainMap</span></code> from a list of sources</p>
+<dd><p>Create a <code class="docutils literal notranslate"><span class="pre">ChainMap</span></code> from a list of sources.</p>
+<p>The values that <code class="docutils literal notranslate"><span class="pre">val_is_valid</span></code> rejects are not in it:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">chain</span> <span class="o">=</span> <span class="n">sources_chainmap</span><span class="p">([{</span><span class="s1">'a'</span><span class="p">:</span> <span class="s1">''</span><span class="p">},</span> <span class="p">{</span><span class="s1">'a'</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s1">'b'</span><span class="p">:</span> <span class="s1">''</span><span class="p">}],</span> <span class="n">val_is_valid</span><span class="o">=</span><span class="nb">bool</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">chain</span><span class="p">[</span><span class="s1">'a'</span><span class="p">],</span> <span class="s1">'b'</span> <span class="ow">in</span> <span class="n">chain</span>
+<span class="go">(1, False)</span>
+</pre></div>
+</div>
 <dl class="field-list simple">
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.html#collections.ChainMap" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">ChainMap</span></code></a></span></p>
@@ -842,15 +857,20 @@ for all sorts of data sources.</p>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>save_to</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Union" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Union</span></code></a>[<a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">MutableMapping</span></code></a>, <a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<code class="docutils literal notranslate"><span class="pre">KT</span></code>, <code class="docutils literal notranslate"><span class="pre">VT</span></code>], <a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Any" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">Any</span></code></a>], <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span>]</span>) – Where to save the user’s response: a <code class="docutils literal notranslate"><span class="pre">MutableMapping</span></code> (or
 anything with a <code class="docutils literal notranslate"><span class="pre">__setitem__</span></code>), or a <code class="docutils literal notranslate"><span class="pre">(key,</span> <span class="pre">value)</span></code> saver function.
-If <code class="docutils literal notranslate"><span class="pre">None</span></code>, the user’s response is not saved.</p></li>
+If <code class="docutils literal notranslate"><span class="pre">None</span></code>, the user’s response is not saved. An empty response, or one
+that <code class="docutils literal notranslate"><span class="pre">val_is_valid</span></code> rejects, is never saved.</p></li>
 <li><p><strong>prompt_template</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a></span>) – A template string to prompt the user with. It should
 contain a placeholder for the key, e.g. <code class="docutils literal notranslate"><span class="pre">&quot;Enter</span> <span class="pre">a</span> <span class="pre">value</span> <span class="pre">for</span> <span class="pre">{}:</span> <span class="pre">&quot;</span></code>.</p></li>
 <li><p><strong>egress</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a> | <span class="highlight sphinx_autodoc_typehints-value"><a class="reference external" href="https://docs.python.org/3/builtins/constants.html#None" title="(in Python v3.15)"><code class="xref py py-obj docutils literal notranslate"><span class="kc"><span class="pre">None</span></span></code></a></span></span>) – A function to apply to the user’s response before returning it.
 This can be used to validate the response, for example.</p></li>
 <li><p><strong>user_asker</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>], <a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">str</span></code></a>]</span>) – A function that asks the user for input. It should take a
 prompt string and return the user’s response.</p></li>
-<li><p><strong>val_is_valid</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<code class="docutils literal notranslate"><span class="pre">VT</span></code>], <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a>]</span>) – A function that takes a value and returns a boolean. If it
-returns <code class="docutils literal notranslate"><span class="pre">False</span></code>, the user will be asked for a new value.</p></li>
+<li><p><strong>val_is_valid</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Callable</span></code></a>[[<code class="docutils literal notranslate"><span class="pre">VT</span></code>], <a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">bool</span></code></a>]</span>) – A function that takes a value (the output of <code class="docutils literal notranslate"><span class="pre">egress</span></code>, if
+given) and returns a boolean. If it returns <code class="docutils literal notranslate"><span class="pre">False</span></code>, the key is treated
+as not found (a <code class="docutils literal notranslate"><span class="pre">KeyError</span></code> here, the next source or the <code class="docutils literal notranslate"><span class="pre">default</span></code> in
+<code class="docutils literal notranslate"><span class="pre">get_config</span></code>). The user is not asked again until the next lookup.
+Note that a <code class="docutils literal notranslate"><span class="pre">val_is_valid</span></code> given to <code class="docutils literal notranslate"><span class="pre">get_config</span></code> does not decide what
+is saved here: give it to both.</p></li>
 <li><p><strong>config_not_found_exceptions</strong> (<span class="sphinx_autodoc_typehints-type"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">tuple</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/functions.html#type" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">type</span></code></a>[<a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#Exception" title="(in Python v3.15)"><code class="xref py py-class docutils literal notranslate"><span class="pre">Exception</span></code></a>], <a class="reference external" href="https://docs.python.org/3/builtins/constants.html#Ellipsis" title="(in Python v3.15)"><code class="xref py py-data docutils literal notranslate"><span class="pre">...</span></code></a>]</span>) – The exceptions that mean “the user gave no
 value”: the key is then treated as not found, and <code class="docutils literal notranslate"><span class="pre">get_config</span></code> moves
 on (or returns its <code class="docutils literal notranslate"><span class="pre">default</span></code>). Defaults to

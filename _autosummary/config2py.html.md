@@ -11,7 +11,7 @@ Tools to read and write configurations from various sources and formats
 | `config_getter`([key, sources, default, ...])                                                      | Get a config value from a list of sources                                                                                                    |
 | [`get_config`](#config2py.get_config)([key, sources, default, egress, ...])  | Get a config value from a list of sources                                                                                                    |
 | [`user_gettable`](#config2py.user_gettable)([save_to, prompt_template, ...])    | Create a `GettableContainer` that asks the user for a value, optionally saving it.                                                           |
-| [`sources_chainmap`](#config2py.sources_chainmap)(sources[, val_is_valid, ...])    | Create a `ChainMap` from a list of sources                                                                                                   |
+| [`sources_chainmap`](#config2py.sources_chainmap)(sources[, val_is_valid, ...])    | Create a `ChainMap` from a list of sources.                                                                                                  |
 | [`ask_user_for_input`](#config2py.ask_user_for_input)(prompt[, default, ...])        | Ask the user for input, optionally masking, validating and transforming the input.                                                           |
 | [`get_app_config_folder`](#config2py.get_app_config_folder)([app_name, ...])            | Retrieve or create the app directory specific to the given app name and folder kind.                                                         |
 | [`get_app_data_folder`](#config2py.get_app_data_folder)([app_name, ...])              | The app's **data** folder (`~/.local/share/<app>` under XDG), with a read-side fallback to where it used to live.                            |
@@ -47,7 +47,7 @@ Tools to read and write configurations from various sources and formats
 | [`MissingConfigFileWarning`](#config2py.MissingConfigFileWarning)    | A path given as a config source is not an existing, readable file (it is missing, a folder, or unreadable), so it was read as empty (see [https://github.com/i2mint/config2py/issues/27](https://github.com/i2mint/config2py/issues/27) and /43).                                          |
 | [`SymlinkFollowedWarning`](#config2py.SymlinkFollowedWarning)      | A write went through a symlink because `follow_symlinks` was left at its default.                                                                                                                                                                                                          |
 
-### *class* config2py.AppData(app_name, , package_name=None, seed_data_dir='_seed_data', scope='user', root=None, env_override=None, native=False)
+### *class* config2py.AppData(app_name, `*`, package_name=None, seed_data_dir='_seed_data', scope='user', root=None, env_override=None, native=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -92,7 +92,7 @@ Seed files are read via `importlib.resources` from
 PosixPath('/Users/.../.local/share/myapp')
 ```
 
-#### app_folder(, folder_kind='data')
+#### app_folder(`*`, folder_kind='data')
 
 Return the app directory for *folder_kind*, creating it if needed.
 
@@ -403,7 +403,7 @@ Return the whole config as a `{section: {key: value}}` dict.
 
 alias of [`SecureTextFiles`](config2py.tools.html.md#config2py.tools.SecureTextFiles)
 
-### *class* config2py.FileStore(filepath, , key_path=None, loader=None, dumper=None, mode='r', dump_kwargs=None, create_file_content=None, create_key_path_content=None, follow_symlinks=None)
+### *class* config2py.FileStore(filepath, `*`, key_path=None, loader=None, dumper=None, mode='r', dump_kwargs=None, create_file_content=None, create_key_path_content=None, follow_symlinks=None)
 
 Bases: [`SyncStore`](config2py.sync_store.html.md#config2py.sync_store.SyncStore)
 
@@ -467,7 +467,7 @@ A folder used to store config values (which may be secrets) is owned by another
 user or writable by others, who could plant a symlink or file there to redirect or
 read those values (see [https://github.com/i2mint/config2py/issues/45](https://github.com/i2mint/config2py/issues/45)).
 
-### *class* config2py.JsonStore(filepath, , key_path=None, indent=2, ensure_ascii=False, follow_symlinks=None, \*\*dump_kwargs)
+### *class* config2py.JsonStore(filepath, `*`, key_path=None, indent=2, ensure_ascii=False, follow_symlinks=None, \*\*dump_kwargs)
 
 Bases: [`FileStore`](config2py.sync_store.html.md#config2py.sync_store.FileStore)
 
@@ -599,7 +599,7 @@ Ask the user for input, optionally masking, validating and transforming the inpu
 * **Returns:**
   The user’s response (or the default value if the user entered nothing)
 
-### config2py.ensure_seeded(target, package_name, seed_subpackage, filename, , seed_data_dir='_seed_data')
+### config2py.ensure_seeded(target, package_name, seed_subpackage, filename, `*`, seed_data_dir='_seed_data')
 
 Copy a bundled seed file to *target* if it does not already exist.
 
@@ -628,7 +628,7 @@ a no-op (user edits are preserved).
 >>> # ensure_seeded("/tmp/myfile.txt", "mypkg", "resources", "myfile.txt")
 ```
 
-### config2py.extract_exports(exports, , on_missing='warn')
+### config2py.extract_exports(exports, `*`, on_missing='warn')
 
 Get a dict of `{name: value}` pairs from the `name="value" pairs of unix
 export lines (that is, lines of the ``export NAME="VALUE"` format
@@ -960,7 +960,16 @@ For example, a sentinel like `None`. In this case you may want the search to
 continue. This is what the `val_is_valid` argument is for. It is a function
 that takes a value and returns a boolean. If it returns `False`, the search
 will continue. If it returns `True`, the search will stop and the value will
-be returned.
+be returned. The check applies to every source, functions and containers alike (if
+it raises a `KeyError`, that counts as `False`; any other error propagates):
+
+```pycon
+>>> get_config('foo', [{'foo': ''}, {'foo': 'bar'}], val_is_valid=bool)
+'bar'
+```
+
+Each function in `sources` is called at most once per lookup, so a source that
+asks the user, or fetches over the network, does so once.
 
 Finally, we have `egress : Callable[[KT, TT], VT]`.
 This is a function that takes a key and a value, and
@@ -1002,7 +1011,7 @@ Retrieve or create the configs directory specific to the given app name.
   * **ensure_exists** ([`bool`](https://docs.python.org/3/builtins/functions.html#bool)) – Whether to create (and set up) the directory. With
     `False`, only the path is computed: nothing is created or chmod-ed.
 
-### config2py.get_configs_local_store(config_src='/home/runner/.config/config2py/configs', , configs_name='configs', follow_symlinks=None, on_unsafe_folder='warn', kind='auto')
+### config2py.get_configs_local_store(config_src='/home/runner/.config/config2py/configs', `*`, configs_name='configs', follow_symlinks=None, on_unsafe_folder='warn', kind='auto')
 
 Get the local store of configs.
 
@@ -1075,7 +1084,7 @@ whether `get_ipython` is in globals, or whether `__main__` has no
 `is_repl.repl_conditions.add(fn)`) to change the checks – rebinding the
 attribute to a new set has no effect, since `is_repl` reads the original set.
 
-### config2py.migrate_app_data_folder(app_name='config2py', , dry_run=False, overwrite=False)
+### config2py.migrate_app_data_folder(app_name='config2py', `*`, dry_run=False, overwrite=False)
 
 Copy an app’s files from its old config-kind folder to its data folder.
 
@@ -1181,7 +1190,15 @@ default) asks the user for the value and stores it in the central config store.
 
 ### config2py.sources_chainmap(sources, val_is_valid=<function always_true>, config_not_found_exceptions=(<class 'KeyError'>, <class 'LookupError'>, <class 'FileNotFoundError'>, <class 'config2py.errors.ConfigNotFound'>))
 
-Create a `ChainMap` from a list of sources
+Create a `ChainMap` from a list of sources.
+
+The values that `val_is_valid` rejects are not in it:
+
+```pycon
+>>> chain = sources_chainmap([{'a': ''}, {'a': 1, 'b': ''}], val_is_valid=bool)
+>>> chain['a'], 'b' in chain
+(1, False)
+```
 
 * **Return type:**
   [`ChainMap`](https://docs.python.org/3/library/collections.html#collections.ChainMap)
@@ -1193,15 +1210,20 @@ Create a `GettableContainer` that asks the user for a value, optionally saving i
 * **Parameters:**
   * **save_to** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping), [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`KT`, `VT`], [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – Where to save the user’s response: a `MutableMapping` (or
     anything with a `__setitem__`), or a `(key, value)` saver function.
-    If `None`, the user’s response is not saved.
+    If `None`, the user’s response is not saved. An empty response, or one
+    that `val_is_valid` rejects, is never saved.
   * **prompt_template** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A template string to prompt the user with. It should
     contain a placeholder for the key, e.g. `"Enter a value for {}: "`.
   * **egress** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – A function to apply to the user’s response before returning it.
     This can be used to validate the response, for example.
   * **user_asker** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – A function that asks the user for input. It should take a
     prompt string and return the user’s response.
-  * **val_is_valid** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`VT`], [`bool`](https://docs.python.org/3/builtins/functions.html#bool)]) – A function that takes a value and returns a boolean. If it
-    returns `False`, the user will be asked for a new value.
+  * **val_is_valid** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`VT`], [`bool`](https://docs.python.org/3/builtins/functions.html#bool)]) – A function that takes a value (the output of `egress`, if
+    given) and returns a boolean. If it returns `False`, the key is treated
+    as not found (a `KeyError` here, the next source or the `default` in
+    `get_config`). The user is not asked again until the next lookup.
+    Note that a `val_is_valid` given to `get_config` does not decide what
+    is saved here: give it to both.
   * **config_not_found_exceptions** ([`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`type`](https://docs.python.org/3/builtins/functions.html#type)[[`Exception`](https://docs.python.org/3/builtins/exceptions.html#Exception)], [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]) – The exceptions that mean “the user gave no
     value”: the key is then treated as not found, and `get_config` moves
     on (or returns its `default`). Defaults to

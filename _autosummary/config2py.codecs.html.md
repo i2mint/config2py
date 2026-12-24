@@ -53,7 +53,7 @@ shared store). See [https://github.com/i2mint/config2py/issues/29](https://githu
 | [`is_extension_registered`](#config2py.codecs.is_extension_registered)(extension)                 | Check if an extension has any codec registered.                                                     |
 | [`get_codec_info`](#config2py.codecs.get_codec_info)(extension)                          | Get information about a registered codec.                                                           |
 
-### config2py.codecs.decode_by_extension(key, data, , allow_pickle=False)
+### config2py.codecs.decode_by_extension(key, data, `*`, allow_pickle=False)
 
 Decode data based on key’s extension.
 
@@ -246,7 +246,7 @@ Traceback (most recent call last):
 ValueError: No decoder registered for extension: '.pkl'...
 ```
 
-### config2py.codecs.register_codec(extension, , encoder=None, decoder=None, overwrite=False, dependency=None)
+### config2py.codecs.register_codec(extension, `*`, encoder=None, decoder=None, overwrite=False, dependency=None)
 
 Register encoder and/or decoder for an extension.
 
@@ -269,7 +269,7 @@ Register encoder and/or decoder for an extension.
 >>> register_codec('.custom', encoder=my_encoder, decoder=my_decoder, overwrite=True)
 ```
 
-### config2py.codecs.register_decoder(extension, , overwrite=False)
+### config2py.codecs.register_decoder(extension, `*`, overwrite=False)
 
 Decorator to register a decoder function.
 
@@ -287,7 +287,7 @@ Decorator to register a decoder function.
 ...     return {'data': data.decode()}
 ```
 
-### config2py.codecs.register_encoder(extension, , overwrite=False)
+### config2py.codecs.register_encoder(extension, `*`, overwrite=False)
 
 Decorator to register an encoder function.
 

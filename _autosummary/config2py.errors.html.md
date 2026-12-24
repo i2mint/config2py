@@ -72,7 +72,7 @@ closed, at end of file, or unreadable (cron, CI, a subprocess, pytest’s output
 capture). A `ConfigNotFound`, so `get_config` moves on to its next source or
 returns its `default` (see [https://github.com/i2mint/config2py/issues/83](https://github.com/i2mint/config2py/issues/83)).
 
-### config2py.errors.report_missing_config_file(path, , on_missing='warn', stacklevel=2, resolved_path=None)
+### config2py.errors.report_missing_config_file(path, `*`, on_missing='warn', stacklevel=2, resolved_path=None)
 
 Act on a config source `path` that is not an existing, readable file.
 
@@ -99,7 +99,7 @@ or `None` if it is an existing, readable, non-folder path.
 * **Return type:**
   [`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`type`](https://docs.python.org/3/builtins/functions.html#type)[[`OSError`](https://docs.python.org/3/builtins/exceptions.html#OSError)], [`int`](https://docs.python.org/3/builtins/functions.html#int), [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)] | [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### config2py.errors.validate_on_missing(on_missing, , name='on_missing')
+### config2py.errors.validate_on_missing(on_missing, `*`, name='on_missing')
 
 Check that `on_missing` is one of `ON_MISSING_OPTIONS` and return it.
 

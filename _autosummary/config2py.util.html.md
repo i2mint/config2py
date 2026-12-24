@@ -51,7 +51,7 @@ Utility functions for config2py.
 | [`EnvironmentVariables`](#config2py.util.EnvironmentVariables)()                       | Class to wrap environment variables, hiding values from `repr`/`print` only. |
 | [`FolderSpec`](#config2py.util.FolderSpec)(env_var, default_path, subpath)   | Declarative description of where a given folder kind lives on a platform.    |
 
-### *class* config2py.util.AppData(app_name, , package_name=None, seed_data_dir='_seed_data', scope='user', root=None, env_override=None, native=False)
+### *class* config2py.util.AppData(app_name, `*`, package_name=None, seed_data_dir='_seed_data', scope='user', root=None, env_override=None, native=False)
 
 Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
@@ -96,7 +96,7 @@ Seed files are read via `importlib.resources` from
 PosixPath('/Users/.../.local/share/myapp')
 ```
 
-#### app_folder(, folder_kind='data')
+#### app_folder(`*`, folder_kind='data')
 
 Return the app directory for *folder_kind*, creating it if needed.
 
@@ -254,7 +254,7 @@ Ask the user for input, optionally masking, validating and transforming the inpu
 * **Returns:**
   The user’s response (or the default value if the user entered nothing)
 
-### config2py.util.atomic_write_bytes(path, data, , follow_symlinks=None, beneath=None)
+### config2py.util.atomic_write_bytes(path, data, `*`, follow_symlinks=None, beneath=None)
 
 Write `data` to `path` (`0o600`) so a crash never leaves it empty or partial.
 
@@ -285,7 +285,7 @@ b'two'
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### config2py.util.check_folder_is_private(dirpath, , on_unsafe='warn', stacklevel=2, check_ancestors=True, ignore_sticky=False)
+### config2py.util.check_folder_is_private(dirpath, `*`, on_unsafe='warn', stacklevel=2, check_ancestors=True, ignore_sticky=False)
 
 Check `dirpath` with `unsafe_folder_reason`, and act on a problem.
 
@@ -350,7 +350,7 @@ process; a folder deleted in the meantime is re-created.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### config2py.util.ensure_seeded(target, package_name, seed_subpackage, filename, , seed_data_dir='_seed_data')
+### config2py.util.ensure_seeded(target, package_name, seed_subpackage, filename, `*`, seed_data_dir='_seed_data')
 
 Copy a bundled seed file to *target* if it does not already exist.
 
@@ -719,7 +719,7 @@ with the setup_callback:
 True
 ```
 
-### config2py.util.get_app_rootdir(folder_kind='config', , ensure_exists=True)
+### config2py.util.get_app_rootdir(folder_kind='config', `*`, ensure_exists=True)
 
 Returns the root directory for a specific folder kind.
 
@@ -897,7 +897,7 @@ False
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### config2py.util.migrate_app_data_folder(app_name='config2py', , dry_run=False, overwrite=False)
+### config2py.util.migrate_app_data_folder(app_name='config2py', `*`, dry_run=False, overwrite=False)
 
 Copy an app’s files from its old config-kind folder to its data folder.
 
@@ -924,7 +924,7 @@ stopped part way is finished by the next one).
 * **Returns:**
   The relative paths copied (or that would be, for `dry_run`), sorted.
 
-### config2py.util.owner_only_opener(path, flags, , follow_symlinks=None, dir_fd=None)
+### config2py.util.owner_only_opener(path, flags, `*`, follow_symlinks=None, dir_fd=None)
 
 An `opener` for `open` that creates (or re-tightens) `path` as `0o600`.
 
@@ -960,7 +960,7 @@ Parse assignments from python source code.
 {'a': 1, 'b': 'hello', 'c': [1, 2, 3], 'd': 4}
 ```
 
-### config2py.util.resolve_follow_symlinks(follow_symlinks, path, , stacklevel=3)
+### config2py.util.resolve_follow_symlinks(follow_symlinks, path, `*`, stacklevel=3)
 
 The boolean to act on for a `follow_symlinks` argument that defaults to `None`.
 
@@ -973,7 +973,7 @@ current behavior silently (see [https://github.com/i2mint/config2py/issues/54](h
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### config2py.util.secure_makedirs(dirpath, , exist_ok=True)
+### config2py.util.secure_makedirs(dirpath, `*`, exist_ok=True)
 
 `os.makedirs(dirpath, mode=0o700)`, re-tightening the mode if it already exists.
 
@@ -985,7 +985,7 @@ config/secret files (see i2mint/config2py#15).
 * **Return type:**
   [`None`](https://docs.python.org/3/builtins/constants.html#None)
 
-### config2py.util.secure_open(path, mode='w', , follow_symlinks=None, beneath=None, \*\*open_kwargs)
+### config2py.util.secure_open(path, mode='w', `*`, follow_symlinks=None, beneath=None, \*\*open_kwargs)
 
 `open(path, mode, **open_kwargs)` with owner-only (`0o600`) permissions.
 
@@ -1029,7 +1029,7 @@ modes are also re-tightened, as `get_configs_folder_for_app` does.
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### config2py.util.system_default_for_app_data_folder(folder_kind='config', , standards=None)
+### config2py.util.system_default_for_app_data_folder(folder_kind='config', `*`, standards=None)
 
 Get the system default folder for `folder_kind`.
 
@@ -1045,7 +1045,7 @@ that kind, falling back to the spec’s `default_path`; the spec’s
 * **Return type:**
   [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)
 
-### config2py.util.tighten_mode(path, mode, , strict=False)
+### config2py.util.tighten_mode(path, mode, `*`, strict=False)
 
 Set `path`’s permission bits to `mode`, only if they differ. POSIX only.
 
@@ -1058,7 +1058,7 @@ make, for example, `import config2py` crash
 * **Return type:**
   [`bool`](https://docs.python.org/3/builtins/functions.html#bool)
 
-### config2py.util.unsafe_folder_reason(dirpath, , check_ancestors=True, ignore_sticky=False)
+### config2py.util.unsafe_folder_reason(dirpath, `*`, check_ancestors=True, ignore_sticky=False)
 
 Why a folder isn’t safe to keep secrets in, or `None` if it looks fine.
 

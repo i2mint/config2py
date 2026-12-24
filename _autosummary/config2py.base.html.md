@@ -14,10 +14,10 @@ Base for getting configs from various sources and formats
 | [`ask_user_for_key`](#config2py.base.ask_user_for_key)([key, prompt_template, ...])     | Ask the user for the value of `key`, optionally saving it.                         |
 |----------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
 | [`get_config`](#config2py.base.get_config)([key, sources, default, egress, ...])  | Get a config value from a list of sources                                          |
-| [`gettable_containers`](#config2py.base.gettable_containers)(sources[, val_is_valid, ...]) | Convert an iterable of sources into `GettableContainers`                           |
+| [`gettable_containers`](#config2py.base.gettable_containers)(sources[, val_is_valid, ...]) | Convert an iterable of sources into `GettableContainers`.                          |
 | [`is_not_empty`](#config2py.base.is_not_empty)(val)                                 | True unless `val` is `None` or the empty string.                                   |
 | [`is_not_none_nor_empty`](#config2py.base.is_not_none_nor_empty)(x)                          | True unless `x` is `None` or the empty string.                                     |
-| [`sources_chainmap`](#config2py.base.sources_chainmap)(sources[, val_is_valid, ...])    | Create a `ChainMap` from a list of sources                                         |
+| [`sources_chainmap`](#config2py.base.sources_chainmap)(sources[, val_is_valid, ...])    | Create a `ChainMap` from a list of sources.                                        |
 | [`user_gettable`](#config2py.base.user_gettable)([save_to, prompt_template, ...])    | Create a `GettableContainer` that asks the user for a value, optionally saving it. |
 
 ### Classes
@@ -330,7 +330,16 @@ For example, a sentinel like `None`. In this case you may want the search to
 continue. This is what the `val_is_valid` argument is for. It is a function
 that takes a value and returns a boolean. If it returns `False`, the search
 will continue. If it returns `True`, the search will stop and the value will
-be returned.
+be returned. The check applies to every source, functions and containers alike (if
+it raises a `KeyError`, that counts as `False`; any other error propagates):
+
+```pycon
+>>> get_config('foo', [{'foo': ''}, {'foo': 'bar'}], val_is_valid=bool)
+'bar'
+```
+
+Each function in `sources` is called at most once per lookup, so a source that
+asks the user, or fetches over the network, does so once.
 
 Finally, we have `egress : Callable[[KT, TT], VT]`.
 This is a function that takes a key and a value, and
@@ -360,7 +369,10 @@ For more info, see: [https://github.com/i2mint/config2py/issues/4](https://githu
 
 ### config2py.base.gettable_containers(sources, val_is_valid=<function always_true>, config_not_found_exceptions=(<class 'KeyError'>, <class 'LookupError'>, <class 'FileNotFoundError'>, <class 'config2py.errors.ConfigNotFound'>))
 
-Convert an iterable of sources into `GettableContainers`
+Convert an iterable of sources into `GettableContainers`.
+
+A value that `val_is_valid` rejects is treated as missing, whether it comes from a
+function or from a container (`None` means no check).
 
 * **Return type:**
   [`Iterable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Iterable)[[`GettableContainer`](#config2py.base.GettableContainer)]
@@ -403,7 +415,15 @@ True
 
 ### config2py.base.sources_chainmap(sources, val_is_valid=<function always_true>, config_not_found_exceptions=(<class 'KeyError'>, <class 'LookupError'>, <class 'FileNotFoundError'>, <class 'config2py.errors.ConfigNotFound'>))
 
-Create a `ChainMap` from a list of sources
+Create a `ChainMap` from a list of sources.
+
+The values that `val_is_valid` rejects are not in it:
+
+```pycon
+>>> chain = sources_chainmap([{'a': ''}, {'a': 1, 'b': ''}], val_is_valid=bool)
+>>> chain['a'], 'b' in chain
+(1, False)
+```
 
 * **Return type:**
   [`ChainMap`](https://docs.python.org/3/library/collections.html#collections.ChainMap)
@@ -415,15 +435,20 @@ Create a `GettableContainer` that asks the user for a value, optionally saving i
 * **Parameters:**
   * **save_to** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`MutableMapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.MutableMapping), [`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`KT`, `VT`], [`Any`](https://docs.python.org/3/library/typing.html#typing.Any)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – Where to save the user’s response: a `MutableMapping` (or
     anything with a `__setitem__`), or a `(key, value)` saver function.
-    If `None`, the user’s response is not saved.
+    If `None`, the user’s response is not saved. An empty response, or one
+    that `val_is_valid` rejects, is never saved.
   * **prompt_template** ([`str`](https://docs.python.org/3/builtins/stdtypes.html#str)) – A template string to prompt the user with. It should
     contain a placeholder for the key, e.g. `"Enter a value for {}: "`.
   * **egress** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable) | [`None`](https://docs.python.org/3/builtins/constants.html#None)) – A function to apply to the user’s response before returning it.
     This can be used to validate the response, for example.
   * **user_asker** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str)], [`str`](https://docs.python.org/3/builtins/stdtypes.html#str)]) – A function that asks the user for input. It should take a
     prompt string and return the user’s response.
-  * **val_is_valid** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`VT`], [`bool`](https://docs.python.org/3/builtins/functions.html#bool)]) – A function that takes a value and returns a boolean. If it
-    returns `False`, the user will be asked for a new value.
+  * **val_is_valid** ([`Callable`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Callable)[[`VT`], [`bool`](https://docs.python.org/3/builtins/functions.html#bool)]) – A function that takes a value (the output of `egress`, if
+    given) and returns a boolean. If it returns `False`, the key is treated
+    as not found (a `KeyError` here, the next source or the `default` in
+    `get_config`). The user is not asked again until the next lookup.
+    Note that a `val_is_valid` given to `get_config` does not decide what
+    is saved here: give it to both.
   * **config_not_found_exceptions** ([`tuple`](https://docs.python.org/3/builtins/stdtypes.html#tuple)[[`type`](https://docs.python.org/3/builtins/functions.html#type)[[`Exception`](https://docs.python.org/3/builtins/exceptions.html#Exception)], [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)]) – The exceptions that mean “the user gave no
     value”: the key is then treated as not found, and `get_config` moves
     on (or returns its `default`). Defaults to

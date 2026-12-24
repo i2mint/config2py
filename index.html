@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=2a665092"></script>
+    <script src="_static/documentation_options.js?v=8e1ed48b"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.90" />
+  <meta name="docsearch:version" content="0.1.91" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -391,7 +391,7 @@
 <!-- epythet:agentic-readme:end -->
 </section>
 <section id="the-cherry-on-top-config-getter">
-<span id="the-cherry-on-top-config_getter"></span><h1>The cherry on top: config_getter<a class="headerlink" href="#the-cherry-on-top-config-getter" title="Link to this heading">#</a></h1>
+<h1>The cherry on top: config_getter<a class="headerlink" href="#the-cherry-on-top-config-getter" title="Link to this heading">#</a></h1>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">config2py</span><span class="w"> </span><span class="kn">import</span> <span class="n">config_getter</span>
 </pre></div>
 </div>
@@ -450,7 +450,7 @@
 <p>Don’t fret though, this <code class="docutils literal notranslate"><span class="pre">config_getter</span></code> is just our no-BS entry point to much more. Let’s have a slight look under its hood to see what else we can do with it.</p>
 <p>And of course, if you’re that type, you can already have a look at <a class="reference external" href="https://i2mint.github.io/config2py/">the documentation</a></p>
 <section id="simple-config-getter-controlling-your-config-getter-a-bit-more">
-<span id="simple_config_getter-controlling-your-config_getter-a-bit-more"></span><h2><code class="docutils literal notranslate"><span class="pre">simple_config_getter</span></code>: Controlling your config_getter a bit more<a class="headerlink" href="#simple-config-getter-controlling-your-config-getter-a-bit-more" title="Link to this heading">#</a></h2>
+<h2><code class="docutils literal notranslate"><span class="pre">simple_config_getter</span></code>: Controlling your config_getter a bit more<a class="headerlink" href="#simple-config-getter-controlling-your-config-getter-a-bit-more" title="Link to this heading">#</a></h2>
 <p>If you look up for the definition of the <code class="docutils literal notranslate"><span class="pre">config_getter</span></code> function you imported above, you’ll find this: <code class="docutils literal notranslate"><span class="pre">config_getter</span> <span class="pre">=</span> <span class="pre">simple_config_getter()</span></code>. That is, it was created by <code class="docutils literal notranslate"><span class="pre">simple_config_getter</span></code> with its default arguments. Let’s have a look at what these are.</p>
 <p>In fact, <code class="docutils literal notranslate"><span class="pre">simple_config_getter</span></code> is a function to make configuration getters that resemble the one we’ve seen above:</p>
 <a class="reference internal image-reference" href="https://github.com/i2mint/config2py/assets/1906276/09f287a8-05f9-4590-8664-10feda9ad617"><img alt="image" src="https://github.com/i2mint/config2py/assets/1906276/09f287a8-05f9-4590-8664-10feda9ad617" width="341" />
@@ -677,7 +677,7 @@
 </ul>
 </section>
 <section id="get-config">
-<span id="get_config"></span><h2>get_config<a class="headerlink" href="#get-config" title="Link to this heading">#</a></h2>
+<h2>get_config<a class="headerlink" href="#get-config" title="Link to this heading">#</a></h2>
 <p>Get a config value from a list of sources.</p>
 <p>This function acts as a mini-framework to construct config accessors including defining multiple sources of where to find these configs.</p>
 <p>A source can be a function or a <code class="docutils literal notranslate"><span class="pre">GettableContainer</span></code>. (A <code class="docutils literal notranslate"><span class="pre">GettableContainer</span></code> is anything that can be indexed with brackets: <code class="docutils literal notranslate"><span class="pre">obj[k]</span></code>, like <code class="docutils literal notranslate"><span class="pre">dict</span></code>, <code class="docutils literal notranslate"><span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">str</span></code>, etc..).</p>
@@ -735,7 +735,7 @@ config2py.errors.ConfigNotFound: Could not find config for key: no_a_key
 </section>
 </section>
 <section id="user-gettable">
-<span id="user_gettable"></span><h1>user_gettable<a class="headerlink" href="#user-gettable" title="Link to this heading">#</a></h1>
+<h1>user_gettable<a class="headerlink" href="#user-gettable" title="Link to this heading">#</a></h1>
 <p>So, what’s that <code class="docutils literal notranslate"><span class="pre">user_gettable</span></code>?</p>
 <p>It’s a way for you to specify that the system should ask the user for a key, and optionally save it somewhere, plus many other parameters (like what to ask the user, etc.)</p>
 <!-- wads-docs: skip interactive prompt or fragment; not runnable as-is -->
@@ -783,7 +783,7 @@ ruff<span class="w"> </span>check<span class="w"> </span>.
 </div>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-08 12:56 UTC from <a href="https://github.com/i2mint/config2py/commit/30746c3ef0dcf67f023f4664c74949812e2ab1eb">30746c3</a> (master) · config2py 0.1.90 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-24 02:28 UTC from <a href="https://github.com/i2mint/config2py/commit/c4396d089105670ffe9710b2b1046464e6d7285a">c4396d0</a> (master) · config2py 0.1.91 · <a href="about-this-build.html">about this build</a></p>
 
                 </article>
               
