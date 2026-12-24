@@ -44,7 +44,7 @@
   <link rel="preload" as="script" href="_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="_static/documentation_options.js?v=8e1ed48b"></script>
+    <script src="_static/documentation_options.js?v=b9e65ee1"></script>
     <script src="_static/doctools.js?v=fd6eb6e6"></script>
     <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -57,7 +57,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.91" />
+  <meta name="docsearch:version" content="0.1.92" />
   
     
     <script src="_static/searchtools.js"></script>
@@ -578,7 +578,7 @@
 <p>Auto-detected by extension:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">.json</span></code> - JSON (stdlib)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">.ini</span></code>, <code class="docutils literal notranslate"><span class="pre">.cfg</span></code> - INI files (stdlib)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">.ini</span></code>, <code class="docutils literal notranslate"><span class="pre">.cfg</span></code> - INI files (stdlib). Values are read as written: <code class="docutils literal notranslate"><span class="pre">[DEFAULT]</span></code>, when it has values, is a section like any other and <code class="docutils literal notranslate"><span class="pre">%(name)s</span></code> is not expanded. <code class="docutils literal notranslate"><span class="pre">ConfigReader</span></code> and <code class="docutils literal notranslate"><span class="pre">ConfigStore</span></code> apply both, so write a literal <code class="docutils literal notranslate"><span class="pre">%</span></code> as <code class="docutils literal notranslate"><span class="pre">%%</span></code> if they read the file too. Comments and the case of keys are not kept.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">.yaml</span></code>, <code class="docutils literal notranslate"><span class="pre">.yml</span></code> - YAML (if PyYAML installed)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">.toml</span></code> - TOML (if tomli/tomllib installed)</p></li>
 </ul>
@@ -783,7 +783,7 @@ ruff<span class="w"> </span>check<span class="w"> </span>.
 </div>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-24 02:28 UTC from <a href="https://github.com/i2mint/config2py/commit/c4396d089105670ffe9710b2b1046464e6d7285a">c4396d0</a> (master) · config2py 0.1.91 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-24 02:30 UTC from <a href="https://github.com/i2mint/config2py/commit/df19d16790a9ea12d38af9f0fc31c632827dc323">df19d16</a> (master) · config2py 0.1.92 · <a href="about-this-build.html">about this build</a></p>
 
                 </article>
               

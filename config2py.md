@@ -1,4 +1,4 @@
-> built 2026-12-24 02:28 UTC from c4396d0 (master) · config2py 0.1.91. Details: build_info.json
+> built 2026-12-24 02:30 UTC from df19d16 (master) · config2py 0.1.92. Details: build_info.json
 
 # index.html.md
 
@@ -269,7 +269,7 @@ items["item1"] = "value"
 Auto-detected by extension:
 
 - `.json` - JSON (stdlib)
-- `.ini`, `.cfg` - INI files (stdlib)
+- `.ini`, `.cfg` - INI files (stdlib). Values are read as written: `[DEFAULT]`, when it has values, is a section like any other and `%(name)s` is not expanded. `ConfigReader` and `ConfigStore` apply both, so write a literal `%` as `%%` if they read the file too. Comments and the case of keys are not kept.
 - `.yaml`, `.yml` - YAML (if PyYAML installed)
 - `.toml` - TOML (if tomli/tomllib installed)
 
@@ -916,6 +916,14 @@ Bases: [`SyncStore`](_autosummary/config2py.sync_store.html.md#config2py.sync_st
 A SyncStore backed by a file with automatic format detection.
 
 Supports nested key paths for working with specific sections.
+
+The values of an ini file (`.ini`, `.cfg`) are read as written: `[DEFAULT]`,
+when it has values, is a section like any other, and `%(name)s` is not expanded, so that a write keeps
+them (but not the comments, the layout, or the case of the keys). Use
+`ConfigReader` or `ConfigStore` to read them with the defaults and expansions of
+`configparser`, and write a literal `%` as `%%` if anything reads the file
+that way. (Up to 0.1.91, they were read with the defaults and expansions, and
+a write lost the originals.)
 
 * **Parameters:**
   * **filepath** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]) – Path to file (supports ~ expansion)
@@ -4234,6 +4242,14 @@ A SyncStore backed by a file with automatic format detection.
 
 Supports nested key paths for working with specific sections.
 
+The values of an ini file (`.ini`, `.cfg`) are read as written: `[DEFAULT]`,
+when it has values, is a section like any other, and `%(name)s` is not expanded, so that a write keeps
+them (but not the comments, the layout, or the case of the keys). Use
+`ConfigReader` or `ConfigStore` to read them with the defaults and expansions of
+`configparser`, and write a literal `%` as `%%` if anything reads the file
+that way. (Up to 0.1.91, they were read with the defaults and expansions, and
+a write lost the originals.)
+
 * **Parameters:**
   * **filepath** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]) – Path to file (supports ~ expansion)
   * **key_path** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Tuple`](https://docs.python.org/3/library/typing.html#typing.Tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – Optional nested path to operate on
@@ -4822,18 +4838,16 @@ This site publishes the same documentation in forms that fit an agent’s contex
 
 # About this build
 
-This documentation was built on **2026-12-24 02:28 UTC** from commit c4396d0 on branch master, for **config2py 0.1.91** (from pyproject.toml).
+This documentation was built on **2026-12-24 02:30 UTC** from commit df19d16 on branch master, for **config2py 0.1.92** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.1.91) is behind the latest release on PyPI (0.1.92): `pip install config2py` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | c4396d089105670ffe9710b2b1046464e6d7285a |
+| Commit              | df19d16790a9ea12d38af9f0fc31c632827dc323 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -4844,9 +4858,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/config2py                                                              |
-| Run          | 51491432349                                                                   |
+| Run          | 51491861492                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | c4396d089105670ffe9710b2b1046464e6d7285a (in the history of the built commit) |
+| Event commit | df19d16790a9ea12d38af9f0fc31c632827dc323 (in the history of the built commit) |
 
 ## Tools
 
@@ -4871,13 +4885,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.1.92, newer than the documented version (0.1.91).
+Latest release: 0.1.92, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/config2py && cd config2py
-git checkout c4396d089105670ffe9710b2b1046464e6d7285a
+git checkout df19d16790a9ea12d38af9f0fc31c632827dc323
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

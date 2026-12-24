@@ -17,7 +17,7 @@
 - [config2py.codecs](_autosummary/config2py.codecs.html.md): Extension-based codec registries for configuration file parsing.
 - [config2py.scopes](_autosummary/config2py.scopes.html.md): Where an app’s folders go, by deployment shape.
 - [For AI agents](ai-agents.html.md): config2py ships artifacts for coding agents alongside its code. This page lists
-- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 02:28 UTC from commit c4396d0 on branch master, for confi...
+- [About this build](about-this-build.html.md): This documentation was built on 2026-12-24 02:30 UTC from commit df19d16 on branch master, for confi...
 
 ## Optional
 

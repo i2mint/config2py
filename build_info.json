@@ -1,32 +1,32 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-24T02:28:04Z",
+  "built_at": "2026-12-24T02:30:52Z",
   "package": {
     "name": "config2py",
-    "version": "0.1.91",
+    "version": "0.1.92",
     "display_name": "config2py",
     "source": "pyproject.toml"
   },
   "git": {
     "available": true,
-    "commit": "c4396d089105670ffe9710b2b1046464e6d7285a",
-    "short_commit": "c4396d0",
+    "commit": "df19d16790a9ea12d38af9f0fc31c632827dc323",
+    "short_commit": "df19d16",
     "branch": "master",
     "tags": [],
     "dirty": false,
     "remote_url": "https://github.com/i2mint/config2py",
-    "commit_url": "https://github.com/i2mint/config2py/commit/c4396d089105670ffe9710b2b1046464e6d7285a",
+    "commit_url": "https://github.com/i2mint/config2py/commit/df19d16790a9ea12d38af9f0fc31c632827dc323",
     "error": null
   },
   "ci": {
     "provider": "github",
     "repository": "i2mint/config2py",
-    "sha": "c4396d089105670ffe9710b2b1046464e6d7285a",
+    "sha": "df19d16790a9ea12d38af9f0fc31c632827dc323",
     "sha_in_history": true,
     "ref": "refs/heads/master",
     "ref_name": "master",
-    "run_id": "51491432349",
-    "run_url": "https://github.com/i2mint/config2py/actions/runs/51491432349",
+    "run_id": "51491861492",
+    "run_url": "https://github.com/i2mint/config2py/actions/runs/51491861492",
     "server_url": "https://github.com"
   },
   "tools": {
@@ -61,15 +61,13 @@
   "pypi": {
     "checked": true,
     "latest": "0.1.92",
-    "relation": "behind",
+    "relation": "same",
     "error": null
   },
-  "reproduce": "git clone https://github.com/i2mint/config2py && cd config2py\ngit checkout c4396d089105670ffe9710b2b1046464e6d7285a\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
+  "reproduce": "git clone https://github.com/i2mint/config2py && cd config2py\ngit checkout df19d16790a9ea12d38af9f0fc31c632827dc323\npip install \"epythet==0.2.32\"\nepythet quickstart . --ignore tests/ scrap/ examples/",
   "warnings": [],
   "alignment": {
-    "aligned": false,
-    "notes": [
-      "The documented version (0.1.91) is behind the latest release on PyPI (0.1.92): `pip install config2py` gives newer code than these docs describe."
-    ]
+    "aligned": true,
+    "notes": []
   }
 }

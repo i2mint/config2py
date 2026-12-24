@@ -41,7 +41,7 @@
   <link rel="preload" as="script" href="../../_static/scripts/bootstrap.js?digest=635c5482e65e7b04ff08" />
 <link rel="preload" as="script" href="../../_static/scripts/pydata-sphinx-theme.js?digest=635c5482e65e7b04ff08" />
 
-    <script src="../../_static/documentation_options.js?v=8e1ed48b"></script>
+    <script src="../../_static/documentation_options.js?v=b9e65ee1"></script>
     <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
     <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -411,7 +411,7 @@ window.runMermaid = runMermaid;</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="color-scheme" content="light dark"/>
   <meta name="docsearch:language" content="en"/>
-  <meta name="docsearch:version" content="0.1.91" />
+  <meta name="docsearch:version" content="0.1.92" />
   
     
     <script src="../../_static/searchtools.js"></script>
@@ -996,11 +996,11 @@ window.runMermaid = runMermaid;</script>
         <span class="n">follow_symlinks</span><span class="p">:</span> <span class="s2">"bool | None"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
         <span class="o">**</span><span class="n">more_config_parser_kwargs</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""See the class docstring: ``source`` may be a filepath, a config string,</span>
-<span class="sd">        bytes, a dict, or a readable stream; ``defaults``, ``dict_type`` and</span>
-<span class="sd">        ``allow_no_value`` are passed on to ``ConfigParser``. With</span>
-<span class="sd">        ``follow_symlinks=False``, persisting refuses to write through a symlink at</span>
-<span class="sd">        the file's path (see https://github.com/i2mint/config2py/issues/45).</span>
+<span class="w">        </span><span class="sd">"""See the class docstring: ``source`` may be a filepath (a ``str`` or an</span>
+<span class="sd">        ``os.PathLike``), a config string, bytes, a dict, or a readable stream;</span>
+<span class="sd">        ``defaults``, ``dict_type`` and ``allow_no_value`` are passed on to</span>
+<span class="sd">        ``ConfigParser``. With ``follow_symlinks=False``, persisting refuses to write</span>
+<span class="sd">        through a symlink at the file's path (see https://github.com/i2mint/config2py/issues/45).</span>
 
 <span class="sd">        Note: a filepath that doesn't exist is silently skipped (the semantics of</span>
 <span class="sd">        ``ConfigParser.read``), giving an empty config, which is what lets</span>
@@ -1027,6 +1027,9 @@ window.runMermaid = runMermaid;</script>
         <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">read_dict</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
             <span class="n">source_kind</span> <span class="o">=</span> <span class="s2">"dict"</span>
+        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">_os</span><span class="o">.</span><span class="n">PathLike</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_read_filepaths</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+            <span class="n">source_kind</span> <span class="o">=</span> <span class="s2">"filepath"</span>
         <span class="k">elif</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="s2">"read"</span><span class="p">):</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">read_file</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
             <span class="n">source_kind</span> <span class="o">=</span> <span class="s2">"stream"</span>

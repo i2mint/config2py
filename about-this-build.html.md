@@ -1,17 +1,15 @@
 # About this build
 
-This documentation was built on **2026-12-24 02:28 UTC** from commit c4396d0 on branch master, for **config2py 0.1.91** (from pyproject.toml).
+This documentation was built on **2026-12-24 02:30 UTC** from commit df19d16 on branch master, for **config2py 0.1.92** (from pyproject.toml).
 
-#### WARNING
-The documentation and the package may be misaligned:
-
-- The documented version (0.1.91) is behind the latest release on PyPI (0.1.92): `pip install config2py` gives newer code than these docs describe.
+#### NOTE
+Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
 
 ## Source
 
 |                     |                                          |
 |---------------------|------------------------------------------|
-| Commit              | c4396d089105670ffe9710b2b1046464e6d7285a |
+| Commit              | df19d16790a9ea12d38af9f0fc31c632827dc323 |
 | Branch              | master                                   |
 | Tags at this commit | none                                     |
 | Working tree        | clean                                    |
@@ -22,9 +20,9 @@ The documentation and the package may be misaligned:
 |              |                                                                               |
 |--------------|-------------------------------------------------------------------------------|
 | Repository   | i2mint/config2py                                                              |
-| Run          | 51491432349                                                                   |
+| Run          | 51491861492                                                                   |
 | Ref          | refs/heads/master                                                             |
-| Event commit | c4396d089105670ffe9710b2b1046464e6d7285a (in the history of the built commit) |
+| Event commit | df19d16790a9ea12d38af9f0fc31c632827dc323 (in the history of the built commit) |
 
 ## Tools
 
@@ -49,13 +47,13 @@ The documentation and the package may be misaligned:
 
 ## Package on PyPI
 
-Latest release: 0.1.92, newer than the documented version (0.1.91).
+Latest release: 0.1.92, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/config2py && cd config2py
-git checkout c4396d089105670ffe9710b2b1046464e6d7285a
+git checkout df19d16790a9ea12d38af9f0fc31c632827dc323
 pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```

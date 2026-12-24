@@ -411,6 +411,14 @@ A SyncStore backed by a file with automatic format detection.
 
 Supports nested key paths for working with specific sections.
 
+The values of an ini file (`.ini`, `.cfg`) are read as written: `[DEFAULT]`,
+when it has values, is a section like any other, and `%(name)s` is not expanded, so that a write keeps
+them (but not the comments, the layout, or the case of the keys). Use
+`ConfigReader` or `ConfigStore` to read them with the defaults and expansions of
+`configparser`, and write a literal `%` as `%%` if anything reads the file
+that way. (Up to 0.1.91, they were read with the defaults and expansions, and
+a write lost the originals.)
+
 * **Parameters:**
   * **filepath** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Path`](https://docs.python.org/3/library/pathlib.html#pathlib.Path)]) – Path to file (supports ~ expansion)
   * **key_path** ([`Union`](https://docs.python.org/3/library/typing.html#typing.Union)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`Tuple`](https://docs.python.org/3/library/typing.html#typing.Tuple)[[`str`](https://docs.python.org/3/builtins/stdtypes.html#str), [`...`](https://docs.python.org/3/builtins/constants.html#Ellipsis)], [`None`](https://docs.python.org/3/builtins/constants.html#None)]) – Optional nested path to operate on
