@@ -90,6 +90,11 @@ def test_ini_codec_round_trip_keeps_the_text(ext):
     assert encoded.decode() == INI_TEXT
 
 
+def test_ini_codec_encodes_any_percent_sign():
+    encoded = codecs.encode_by_extension("app.ini", {"s": {"x": "50%"}})
+    assert codecs.decode_by_extension("app.ini", encoded) == {"s": {"x": "50%"}}
+
+
 # --------------------------------------------------------------------------------
 # ConfigStore with a pathlib.Path
 
